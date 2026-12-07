@@ -603,6 +603,20 @@ export function itemImageUrl(base: string, item: string): string {
 /** A Lua pattern of a record key as a RegExp (the classes keys use: %w %a %d %l %u and escaped punctuation). */
 export function luaPatternToRegExp(pattern: string): RegExp {
   const classes: Record<string, string> = { w: "A-Za-z0-9", a: "A-Za-z", d: "0-9", l: "a-z", u: "A-Z" };
-  const src = pattern.replace(/%(.)/g, (_, c: string) => classes[c] ?? `\\${c}`);
+  let src = "";
+  let inSet = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "%" && i + 1 < pattern.length) {
+      const n = pattern[++i];
+      const cls = classes[n];
+      // outside a [set] a class needs its own brackets: "%d+" is "[0-9]+", not "0-9+"
+      src += cls ? (inSet ? cls : `[${cls}]`) : `\\${n}`;
+      continue;
+    }
+    if (c === "[" && !inSet) inSet = true;
+    else if (c === "]" && inSet) inSet = false;
+    src += c;
+  }
   return new RegExp(src);
 }

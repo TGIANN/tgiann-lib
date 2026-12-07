@@ -1,6 +1,6 @@
 fx_version "cerulean"
 games { "gta5", "gta5enhanced" }
-version "5.0.1"
+version "5.0.2"
 lua54 "yes"
 nui_callback_strict_mode 'true'
 
