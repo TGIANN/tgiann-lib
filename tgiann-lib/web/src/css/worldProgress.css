@@ -1,0 +1,73 @@
+/* Progress rings at world positions (UiDrawProgress3D). A see-through dark disc with a thin track, the arc on top:
+   white while it runs down ("wait"), the accent while it fills ("fill"), an accent pulse when it is done. */
+.world_progress {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  border-radius: 50%;
+  background: rgba(19, 19, 19, 0.45);
+  will-change: transform;
+}
+
+.world_progress svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.world_progress_track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 3;
+}
+
+.world_progress_arc {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 120ms linear,
+    stroke 150ms ease-out;
+}
+
+.world_progress_dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  transform: translate(-50%, -50%);
+}
+
+.world_progress_wait .world_progress_arc {
+  stroke: rgba(255, 255, 255, 0.85);
+}
+
+.world_progress_fill .world_progress_arc,
+.world_progress_done .world_progress_arc {
+  stroke: var(--green, #36ff9f);
+}
+
+.world_progress_fill .world_progress_dot,
+.world_progress_done .world_progress_dot {
+  background: var(--green, #36ff9f);
+}
+
+/* done: the ring grows a little and fades (the svg scales, the outer element keeps its translate) */
+.world_progress_done svg,
+.world_progress_done .world_progress_dot {
+  animation: world_progress_pulse 400ms ease-out forwards;
+}
+
+@keyframes world_progress_pulse {
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}

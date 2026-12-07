@@ -1,0 +1,93 @@
+---Base of the framework and inventory bridges (server and client). Each bridge file that applies to the server's setup creates its
+---bridge once and expose() publishes it as the tgiLib functions every script calls; a bridge loaded later replaces
+---only the functions it has (tgiann-inventory over the framework's own inventory functions).
+---@class Bridge : OxClass
+---@field object? table the framework's shared object or the inventory's exports (nil when the bridge needs none)
+---@field aliases table<string, unknown> functions and tables published unchanged (tgiLib.core, tgiLib.getFrameworkPlayer...)
+Bridge = Class("Bridge")
+
+---@param object? table
+function Bridge:constructor(object)
+    self.object = object
+    self.aliases = {}
+end
+
+local notPublished = { constructor = true, new = true, isClass = true, instanceOf = true, expose = true }
+
+-- Position of the amount argument of the item removers. A negative or fractional amount never reaches an inventory,
+-- whose own checks differ (ESX rounds it and raises an error below 1, so 1.4 takes 1); scripts pass amounts that came
+-- from a client
+local removerAmount = { removeItem = 3, removeItemFromStash = 3 }
+
+---@param amount any
+---@return boolean
+local function isItemAmount(amount)
+    return amount == nil or (type(amount) == "number" and amount >= 1 and amount % 1 == 0)
+end
+
+-- Server methods whose first argument is the player. A script's player (lib/player.lua) crosses the export as the
+-- plain table { source, cid, tgiPlayer = true } (the metatable stays in the script) and becomes the framework's
+-- player again here; a framework player or a server id passes unchanged. A player who left resolves to nil and the
+-- method is not run (nil back).
+local playerFirst = IsDuplicityVersion() and {
+    getMoney = true, addMoney = true, removeMoney = true, setMoney = true, getPlayerData = true, notif = true,
+    getSource = true, getCid = true, getJob = true, setJob = true, setJobDuty = true, getGang = true,
+    getCharacterName = true, getCharacterCensoredName = true, getCharacterFristname = true,
+    getCharacterLastname = true, getPlayerAllItems = true, GetJobData = true, GetGangData = true,
+    HasJobAndGrade = true, HasGangAndGrade = true, getPlayerItems = true, addItem = true, removeItem = true,
+    getItemByName = true, getItemBySlot = true, search = true, SetMetadata = true, SetPlayerInventoryItems = true,
+    canCarryItems = true,
+} or {}
+
+---@param player any
+---@return any
+local function resolvePlayer(player)
+    if type(player) == "table" and player.tgiPlayer == true then
+        local get = tgiLib.getFrameworkPlayer
+        local framework = get and get(player.source)
+        -- a TgiPlayer kept across a wait: another character may be loaded on that server id now
+        if framework and player.cid ~= nil and tgiLib.getCid(framework) ~= player.cid then return nil end
+        return framework
+    end
+    return player
+end
+
+---Every method of the bridge's class chain becomes tgiLib.<name> as a plain function, and every alias is copied
+---as it is. tgiLib reaches other resources through the getCore export, so the instance itself never goes in it.
+function Bridge:expose()
+    local published = {}
+    local class = getmetatable(self)
+    while class do
+        for name, method in pairs(class) do
+            if type(method) == "function" and not published[name] and not notPublished[name] and name:sub(1, 1) ~= "_" then
+                published[name] = true
+                local amountAt = removerAmount[name]
+                local fn
+                if amountAt then
+                    fn = function(...)
+                        if not isItemAmount((select(amountAt, ...))) then return false end
+                        return method(self, ...)
+                    end
+                else
+                    fn = function(...) return method(self, ...) end
+                end
+                if playerFirst[name] then
+                    local call = fn
+                    fn = function(player, ...)
+                        player = resolvePlayer(player)
+                        if player == nil then return nil end
+                        return call(player, ...)
+                    end
+                end
+                tgiLib[name] = fn
+            end
+        end
+        class = getmetatable(class)
+    end
+    -- a bridge without its own constructor runs none once another bridge called super() (ox_lib then moves
+    -- Bridge's constructor out of the class table), so it may have no aliases table; give a bridge its own
+    -- constructor calling self:super(...) when it needs object / aliases
+    for name, value in pairs(self.aliases or {}) do
+        tgiLib[name] = value
+    end
+end

@@ -1,0 +1,198 @@
+/* Key hints, bottom right. Same look as the hud pills of tgiann-lumihud: see-through black, small bold uppercase
+   text. A key icon (2.2vh) draws its square 0.275vh in with a 0.275vh radius and the pill pads 0.2vh around it, so the
+   pill radius is 0.275 + 0.2 + 0.275 = 0.75vh. The accent (--green) only marks a held key or the selected row. */
+.key_hints,
+.key_hints * {
+  box-sizing: border-box;
+}
+
+.key_hints {
+  position: fixed;
+  right: 3vh;
+  bottom: 3vh;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5vh;
+  pointer-events: none;
+  font-family: "Inter Variable", "Inter", sans-serif;
+}
+
+.key_hints_set {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5vh;
+}
+
+.key_hints_pill {
+  display: flex;
+  align-items: center;
+  gap: 1.2vh;
+  height: 2.6vh;
+  padding: 0.2vh 0.9vh 0.2vh 0.2vh;
+  border-radius: 0.75vh;
+  background: rgba(19, 19, 19, 0.65);
+}
+
+.key_hints_part {
+  display: flex;
+  align-items: center;
+  gap: 0.5vh;
+}
+
+.key_hints_keys {
+  display: flex;
+}
+
+.key_hints_label,
+.key_hints_muted {
+  font-size: 1.2vh;
+  line-height: 1;
+  color: #fff;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.key_hints_label {
+  font-weight: 800;
+}
+
+.key_hints_muted {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.key_hints_icon {
+  flex-shrink: 0;
+  width: 2.2vh;
+  height: 2.2vh;
+  color: #fff;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.key_hints_cap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.2vh;
+  padding: 0 0.8vh;
+  border-radius: 0.6vh;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 -0.2vh 0 rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1.2vh;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.key_hints_accent {
+  color: var(--green, #36ff9f);
+}
+
+/* the list a held key opens, above its pill */
+.key_hints_list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2vh;
+  width: 24vh;
+  padding: 0.4vh;
+  border-radius: 0.9vh;
+  background: rgba(19, 19, 19, 0.65);
+}
+
+.key_hints_list_head {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.key_hints_item_wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 100%;
+}
+
+/* a group heading: left aligned like a section title, a line under it, items stay right aligned */
+.key_hints_group {
+  display: flex;
+  align-items: center;
+  gap: 0.6vh;
+  width: 100%;
+  padding: 0.7vh 0.8vh 0.35vh;
+  font-size: 0.95vh;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.12vh;
+  color: rgba(255, 255, 255, 0.45);
+  text-transform: uppercase;
+}
+
+.key_hints_group::after {
+  content: "";
+  flex: 1;
+  height: 0.1vh;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.key_hints_group_first {
+  padding-top: 0.2vh;
+}
+
+.key_hints_item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6vh;
+  width: 100%;
+  height: 2.6vh;
+  padding: 0 0.8vh;
+  border-radius: 0.5vh;
+  font-size: 1.2vh;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.key_hints_item_active {
+  background: var(--green, #36ff9f);
+  color: var(--green-text, #0b2216);
+}
+
+.key_hints_fade_2 {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.key_hints_fade_3 {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.key_hints_italic {
+  font-style: italic;
+}
+
+.key_hints_item_label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a check mark drawn with borders, the current choice of a group */
+.key_hints_check {
+  width: 0.45vh;
+  height: 0.8vh;
+  margin-bottom: 0.2vh;
+  border: solid currentColor;
+  border-width: 0 0.18vh 0.18vh 0;
+  opacity: 0.7;
+  transform: rotate(45deg);
+}

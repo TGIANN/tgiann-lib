@@ -1,0 +1,50 @@
+
+
+.draw_text_main_container {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1vh;
+    overflow: hidden;
+    clip: rect(0, auto, auto, 0);
+}
+
+.draw_text_container {
+    display: flex;
+    border-radius: 1.4vh;
+    border: 0.1vh solid var(--panel-border);
+    background: var(--panel-bg);
+    backdrop-filter: blur(35px);
+    color: var(--panel-text);
+    padding: 1vh 1.5vh;
+    max-width: 30vw;
+    width: fit-content;
+    align-items: center;
+    gap: 1.5vh;
+    z-index: 1;
+}
+
+.draw_text_divider {
+    background: var(--panel-divider);
+    width: 0.1vh;
+    min-height: 3vh;
+    height: 100%;
+}
+
+.draw_text_key {
+    color: var(--panel-text);
+    font-size: 1.4vh;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.draw_text_label {
+    color: var(--panel-text-soft);
+    font-size: 1.4vh;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+}

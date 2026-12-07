@@ -1,0 +1,71 @@
+
+.key_help_menu_container {
+    background: #0e0e0e;
+    padding: 1vh;
+    border-radius: 1vh;
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+    position: absolute;
+    right: 2vh;
+    top: 50%;
+    transform: translateY(-50%);
+    gap: 0.5vh;
+}
+
+.key_help_menu_row {
+    display: flex;
+    align-items: center;
+    gap: 0.5vh;
+    background: #181818;
+    border-radius: 0.4vh;
+    padding: 0.5vh;
+    min-height: 3vh;
+}
+
+.key_help_menu_left {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.4vh;
+    background: #222;
+    min-width: 3vh;
+    height: 3vh;
+}
+
+.key_help_menu_left img {
+    width: 2.6vh;
+    height: 2.6vh;
+}
+
+/* Heading of the menu: what the player is placing right now */
+.key_help_menu_title {
+    color: var(--green);
+    font-size: 1.5vh;
+    font-weight: 700;
+    line-height: 1.25;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.2vh 0.3vh 0;
+    max-width: 30vh;
+}
+
+/* Soft explanation under the title */
+.key_help_menu_hint {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 1.3vh;
+    font-weight: 400;
+    line-height: 1.35;
+    padding: 0 0.3vh 0.5vh;
+    margin-bottom: 0.2vh;
+    border-bottom: 0.1vh solid rgba(255, 255, 255, 0.08);
+    max-width: 30vh;
+}
+
+.key_help_menu_right {
+    color: #FFF;
+    font-size: 1.4vh;
+    font-style: normal;
+    font-weight: 500;
+    line-height: normal;
+}
