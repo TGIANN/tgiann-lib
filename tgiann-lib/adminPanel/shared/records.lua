@@ -144,6 +144,29 @@ function AdminPanel.ValuesAt(record, path)
     return out
 end
 
+---A condition on a record, the panel's ShowIf: { path, equals | notEquals | in | notIn | empty, and? }, truthy when
+---none is given. The path is dotted into sections ("ownable.rentUnlimited").
+---@param cond table
+---@param record table|nil
+---@return boolean
+function AdminPanel.Matches(cond, record)
+    if cond["and"] and not AdminPanel.Matches(cond["and"], record) then return false end
+    local v = record
+    for part in cond.path:gmatch("[^%.]+") do
+        if type(v) ~= "table" then
+            v = nil
+            break
+        end
+        v = v[part]
+    end
+    if cond.equals ~= nil then return v == cond.equals end
+    if cond.notEquals ~= nil then return v ~= cond.notEquals end
+    if cond["in"] then return lib.table.contains(cond["in"], v) end
+    if cond.notIn then return not lib.table.contains(cond.notIn, v) end
+    if cond.empty then return v == nil or v == "" end
+    return v ~= nil and v ~= false and v ~= 0 and v ~= ""
+end
+
 ---Applies one validated patch to the records and the runtime table. Patches are idempotent replaces.
 ---rename: the record moves from key to value (the new key).
 ---@param patch { file: string, action: string, key: string, section?: string, value?: any }

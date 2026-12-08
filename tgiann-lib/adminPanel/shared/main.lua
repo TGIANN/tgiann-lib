@@ -59,6 +59,9 @@ function AdminPanel.Define(schema)
         spec.keyMax = spec.keyMax or 30
         -- Lua pattern a record key must match (a script whose saved names hold capitals widens it)
         spec.keyPattern = spec.keyPattern or "^[a-z0-9_]+$"
+        -- readOnlyIf (ShowIf): records matching it belong to the script (it writes them with AdminPanel.CommitMany); the
+        -- panel shows them read only and the server refuses every patch that touches one or would make one
+        assert(spec.readOnlyIf == nil or (type(spec.readOnlyIf) == "table" and type(spec.readOnlyIf.path) == "string"), ("AdminPanel.Define: files.%s.readOnlyIf must be a condition with a path"):format(file))
         AdminPanel.records[file] = AdminPanel.records[file] or {}
     end
 end

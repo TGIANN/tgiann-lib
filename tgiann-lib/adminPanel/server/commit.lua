@@ -213,10 +213,14 @@ end
 ---@return string|nil errKey
 ---@return string|nil reason
 local function runRules(patch, after)
-    local rules = AdminPanel.hooks.rule[patch.file]
-    if not rules then return true end
-    -- rules see the record as it would be after the patch
     local current = AdminPanel.records[patch.file][patch.key]
+    local readOnlyIf = schema.files[patch.file].readOnlyIf
+    if readOnlyIf and current and AdminPanel.Matches(readOnlyIf, current) then
+        return false, "ADMIN_ERR_READ_ONLY", ("%s %s belongs to the script, it is read only"):format(patch.file, patch.key)
+    end
+    local rules = AdminPanel.hooks.rule[patch.file]
+    if not rules and not readOnlyIf then return true end
+    -- rules see the record as it would be after the patch
     local record = nil
     if after then
         record = after
@@ -229,7 +233,11 @@ local function runRules(patch, after)
         for k, v in pairs(current) do record[k] = v end
         if patch.action == "set" then record[patch.section] = patch.value else record[patch.section] = nil end
     end
-    for _, rule in ipairs(rules) do
+    -- the script's mark of its own records cannot be written by a panel patch
+    if readOnlyIf and record and AdminPanel.Matches(readOnlyIf, record) then
+        return false, "ADMIN_ERR_READ_ONLY", ("%s %s would become read only"):format(patch.file, patch.key)
+    end
+    for _, rule in ipairs(rules or {}) do
         local ok, errKey, reason = rule(record, patch.key, patch)
         if not ok then return false, errKey or ERR, reason or "refused by a rule" end
     end
