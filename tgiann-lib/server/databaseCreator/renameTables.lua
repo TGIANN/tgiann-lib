@@ -22,7 +22,7 @@ local function renameTables()
     local rows = MySQL.query.await("SELECT `TABLE_NAME` AS `name` FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` IN (?)", { names }) or {}
     for i = 1, #rows do exists[rows[i].name:lower()] = true end
 
-    local pairsToRename, emptyNew = {}, {}
+    local pairsToRename, emptyNew, mergeLang = {}, {}, false
     for i = 1, #RENAMED do
         local old, new = "tgiann_core_" .. RENAMED[i], "tgiann_lib_" .. RENAMED[i]
         if exists[old] then
@@ -32,17 +32,28 @@ local function renameTables()
                 -- an empty new table (made by hand from sql.sql): moved aside in the same statement, dropped after
                 pairsToRename[#pairsToRename + 1] = ("`%s` TO `%s_v5empty`, `%s` TO `%s`"):format(new, new, old, new)
                 emptyNew[#emptyNew + 1] = new .. "_v5empty"
+            elseif RENAMED[i] == "lang" then
+                mergeLang = true
             else
                 fail(("both %s and %s have rows, nothing was moved: copy the rows you need into %s and drop %s"):format(old, new, new, old))
             end
         end
     end
-    if #pairsToRename == 0 then return end
+    if #pairsToRename > 0 then
+        -- one statement: every table is renamed, or none
+        MySQL.query.await("RENAME TABLE " .. table.concat(pairsToRename, ", "))
+        for i = 1, #emptyNew do MySQL.query.await(("DROP TABLE `%s`"):format(emptyNew[i])) end
+        print(("^2[tgiann-lib] database: tgiann_core_* tables renamed to tgiann_lib_* (%d)^0"):format(#pairsToRename))
+    end
 
-    -- one statement: every table is renamed, or none
-    MySQL.query.await("RENAME TABLE " .. table.concat(pairsToRename, ", "))
-    for i = 1, #emptyNew do MySQL.query.await(("DROP TABLE `%s`"):format(emptyNew[i])) end
-    print(("^2[tgiann-lib] database: tgiann_core_* tables renamed to tgiann_lib_* (%d)^0"):format(#pairsToRename))
+    -- both language tables have rows: a choice per player, so the old rows are copied in (a player in both keeps the
+    -- v5 choice). After the rename, so a failure here never stops the other tables. A tgiann-core still on the server
+    -- writes into its table and would make it again, so the old table stays then
+    if mergeLang then
+        local added = MySQL.update.await("INSERT IGNORE INTO `tgiann_lib_lang` (`identifier`, `lang`) SELECT `identifier`, `lang` FROM `tgiann_core_lang`") or 0
+        if GetResourceState("tgiann-core") == "missing" then MySQL.query.await("DROP TABLE `tgiann_core_lang`") end
+        if added > 0 then print(("^2[tgiann-lib] database: %d language choice(s) copied from tgiann_core_lang to tgiann_lib_lang^0"):format(added)) end
+    end
 end
 
 MySQL.ready(function()
