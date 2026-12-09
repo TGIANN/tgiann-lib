@@ -32,13 +32,31 @@ function QbFramework:constructor(object)
     }
 end
 
+-- money types qb-core does not define, each warned once
+local warnedAccounts = {}
+
+---The player's balance of a money type, nil (with one console warning per name) when qb-core has no such type
+---@param xPlayer table the framework's player object
+---@param tpye string
+---@return number?
+local function getBalance(xPlayer, tpye)
+    local balance = xPlayer.PlayerData.money[tpye]
+    if balance == nil and type(tpye) == "string" and not warnedAccounts[tpye] then
+        warnedAccounts[tpye] = true
+        lib.print.warn(("The framework has no '%s' money type: add it to QBConfig.Money.MoneyTypes in qb-core/config.lua (Qbox: config.money.moneyTypes in qbx_core). Until then its balance is 0 and payments with it fail."):format(tpye))
+    end
+    return balance
+end
+
 ---Adds money to an account
 ---@param xPlayer table the framework's player object
 ---@param tpye string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string the framework's money log text (default: the calling resource)
+---@return boolean added false when the framework refused it (an unknown money type)
 function QbFramework:addMoney(xPlayer, tpye, amount, reason)
-    xPlayer.Functions.AddMoney(tpye, amount, reason or GetInvokingResource())
+    getBalance(xPlayer, tpye)
+    return xPlayer.Functions.AddMoney(tpye, amount, reason or GetInvokingResource())
 end
 
 ---Takes money from an account when the balance covers it
@@ -48,7 +66,8 @@ end
 ---@param reason? string
 ---@return boolean
 function QbFramework:removeMoney(xPlayer, tpye, amount, reason)
-    if xPlayer.PlayerData.money[tpye] < amount then return false end
+    local balance = getBalance(xPlayer, tpye)
+    if not balance or balance < amount then return false end
     return xPlayer.Functions.RemoveMoney(tpye, amount, reason or GetInvokingResource())
 end
 
@@ -57,8 +76,10 @@ end
 ---@param tpye string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string
+---@return boolean set false when the framework refused it (an unknown money type)
 function QbFramework:setMoney(xPlayer, tpye, amount, reason)
-    xPlayer.Functions.SetMoney(tpye, amount, reason or GetInvokingResource())
+    getBalance(xPlayer, tpye)
+    return xPlayer.Functions.SetMoney(tpye, amount, reason or GetInvokingResource())
 end
 
 ---Balance of an account
@@ -66,7 +87,7 @@ end
 ---@param tpye string account: "cash", "bank"...
 ---@return number
 function QbFramework:getMoney(xPlayer, tpye)
-    return xPlayer.PlayerData.money[tpye]
+    return getBalance(xPlayer, tpye) or 0
 end
 
 ---The framework's player data

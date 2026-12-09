@@ -48,14 +48,36 @@ function EsxFramework:CreateUseableItem(itemName, cb)
     end)
 end
 
+-- account names es_extended does not define, each warned once
+local warnedAccounts = {}
+
+---The player's account, nil (with one console warning per name) when es_extended has no such account
+---@param xPlayer table the framework's player object
+---@param type string account name as es_extended knows it ("money", "bank"...)
+---@return table?
+local function getAccount(xPlayer, type)
+    local account = xPlayer.getAccount(type)
+    if not account and _G.type(type) == "string" and not warnedAccounts[type] then
+        warnedAccounts[type] = true
+        lib.print.warn(("es_extended has no '%s' account: add it to Config.Accounts in es_extended/shared/config/main.lua. Until then its balance is 0 and payments with it fail."):format(type))
+    end
+    return account
+end
+
 ---Adds money to an account
 ---@param xPlayer table the framework's player object
 ---@param type string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string the framework's money log text (default: the calling resource)
+---@return boolean added false when es_extended has no such account (it would raise an error)
 function EsxFramework:addMoney(xPlayer, type, amount, reason)
+    if amount == 0 then return true end
+    -- es_extended raises an error for an amount that is not a positive number
+    if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
     if type == "cash" then type = "money" end
+    if not getAccount(xPlayer, type) then return false end
     xPlayer.addAccountMoney(type, amount, reason or GetInvokingResource())
+    return true
 end
 
 ---Takes money from an account when the balance covers it
@@ -69,7 +91,8 @@ function EsxFramework:removeMoney(xPlayer, type, amount, reason)
     -- es_extended skips amounts <= 0 without charging, so a negative / NaN / inf amount would report a paid bill
     if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
     if type == "cash" then type = "money" end
-    if xPlayer.getAccount(type).money >= amount then
+    local account = getAccount(xPlayer, type)
+    if account and account.money >= amount then
         xPlayer.removeAccountMoney(type, amount, reason or GetInvokingResource())
         return true
     else
@@ -82,9 +105,14 @@ end
 ---@param type string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string
+---@return boolean set false when es_extended has no such account (it would raise an error)
 function EsxFramework:setMoney(xPlayer, type, amount, reason)
+    -- es_extended raises an error for an amount that is not a number of zero or more
+    if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
     if type == "cash" then type = "money" end
+    if not getAccount(xPlayer, type) then return false end
     xPlayer.setAccountMoney(type, amount, reason or GetInvokingResource())
+    return true
 end
 
 ---Balance of an account
@@ -93,7 +121,8 @@ end
 ---@return number
 function EsxFramework:getMoney(xPlayer, type)
     if type == "cash" then type = "money" end
-    return xPlayer.getAccount(type).money
+    local account = getAccount(xPlayer, type)
+    return account and account.money or 0
 end
 
 ---The framework's player data

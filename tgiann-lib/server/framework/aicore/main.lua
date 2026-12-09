@@ -204,8 +204,9 @@ end
 ---@param type string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string the ledger row's text (default: the calling resource)
+---@return boolean added false when ai-core refused it
 function AiCoreFramework:addMoney(xPlayer, type, amount, reason)
-    AiLib.money.add(xPlayer.source, type, amount, reason or GetInvokingResource())
+    return AiLib.money.add(xPlayer.source, type, amount, reason or GetInvokingResource()) ~= false
 end
 ---Takes money from an account when the balance covers it
 ---@param xPlayer table the framework's player object
@@ -222,8 +223,9 @@ end
 ---@param type string account: "cash", "bank"...
 ---@param amount integer
 ---@param reason? string
+---@return boolean set false when ai-core refused it
 function AiCoreFramework:setMoney(xPlayer, type, amount, reason)
-    AiLib.money.set(xPlayer.source, type, amount, reason or GetInvokingResource())
+    return AiLib.money.set(xPlayer.source, type, amount, reason or GetInvokingResource()) ~= false
 end
 ---Balance of an account
 ---@param xPlayer table the framework's player object

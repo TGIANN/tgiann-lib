@@ -8,6 +8,19 @@ local function offlineColumn(account)
     if config.framework == "esx" then return "users", "identifier", "accounts", account == "cash" and "money" or account end
 end
 
+---The money types the framework defines (keyed by name), nil when it does not tell
+---@return table?
+local function frameworkMoneyTypes()
+    if config.framework == "esx" then
+        local esxConfig = myFramework.GetConfig and myFramework.GetConfig()
+        return type(esxConfig) == "table" and esxConfig.Accounts or nil
+    end
+    if config.framework == "qb" then
+        local money = type(myFramework.Config) == "table" and myFramework.Config.Money
+        return type(money) == "table" and money.MoneyTypes or nil
+    end
+end
+
 ---Changes the money JSON of an offline QBCore / ESX character; it only lands when nobody changed it in between and
 ---never goes below zero
 ---@param citizenId string
@@ -21,6 +34,14 @@ local function changeOffline(citizenId, account, delta)
     if type(raw) ~= "string" then return false end
     local money = json.decode(raw)
     if type(money) ~= "table" then return false end
+    -- a money type the framework does not define would be dropped at the next login (ESX) or exist for this
+    -- character only (QBCore); without the framework's list, a type the row does not hold counts as unknown
+    local known = frameworkMoneyTypes()
+    if known then
+        if known[key] == nil then return false end
+    elseif money[key] == nil then
+        return false
+    end
     local balance = (tonumber(money[key]) or 0) + delta
     if balance < 0 then return false end
     money[key] = balance
@@ -56,7 +77,8 @@ function tgiLib.AddMoneyByCid(citizenId, account, amount, reason)
     reason = reason or GetInvokingResource()
     local xPlayer = tgiLib.getPlayerById(citizenId)
     if xPlayer then
-        tgiLib.addMoney(xPlayer, account, amount, reason)
+        -- false: the framework refused it (an unknown money type)
+        if tgiLib.addMoney(xPlayer, account, amount, reason) == false then return false end
         return tgiLib.getMoney(xPlayer, account)
     end
     if config.framework == "aicore" then
