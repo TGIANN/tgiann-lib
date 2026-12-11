@@ -37,6 +37,13 @@ function AiCoreInventory:itemName(item)
     end
 end
 
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function AiCoreInventory:itemExists(item)
+    return type(item) == "string" and AiLib.inventory.itemDefinition(item) ~= nil
+end
+
 ---Definition (label, weight...) of an item
 ---@param item string item name
 ---@return table?

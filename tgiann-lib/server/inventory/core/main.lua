@@ -84,7 +84,15 @@ end
 ---@param item string item name
 ---@return string
 function CoreInventory:itemName(item)
-    return itemList[item].label
+    local itemData = itemList[item]
+    return itemData and itemData.label or string.format("Item Not Found! %s", item)
+end
+
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function CoreInventory:itemExists(item)
+    return itemList[item] ~= nil
 end
 
 ---First stack of an item the player carries ({ amount = 0 } when there is none)

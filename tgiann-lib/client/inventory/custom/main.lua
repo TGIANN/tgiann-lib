@@ -19,6 +19,13 @@ function CustomInventory:getPlayerItems()
     return myInventory:GetPlayerItems()
 end
 
+---Whether the inventory knows the item
+---@param item string
+---@return boolean
+function CustomInventory:itemExists(item)
+    return type(item) == "string" and myInventory:Items(item) ~= nil
+end
+
 ---Label of an item
 ---@param item string
 ---@return string

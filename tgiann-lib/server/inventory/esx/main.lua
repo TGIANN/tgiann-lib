@@ -97,7 +97,16 @@ end
 ---@param item string item name
 ---@return string
 function EsxInventory:itemName(item)
+    -- ESX prints a warning for an unknown name
+    if not self:itemExists(item) then return string.format("Item Not Found! %s", item) end
     return myFramework.GetItemLabel(item)
+end
+
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function EsxInventory:itemExists(item)
+    return myFramework.Items[item] ~= nil
 end
 
 ---First stack of an item the player carries ({ amount = 0 } when there is none)

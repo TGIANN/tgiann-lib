@@ -4,7 +4,15 @@ if not config["codem-inventory"] then return end
 ---@class CodemInventory : Bridge
 CodemInventory = Class("CodemInventory", Bridge)
 
-local codemInventory = exports[configCore.frameworkConfig.codemInventoryScriptName]
+local inventoryName = configCore.frameworkConfig.codemInventoryScriptName
+local codemInventory = exports[inventoryName]
+
+---@type table<string, table>? the inventory's item list, read once (its items come from its config)
+local itemCache
+
+AddEventHandler("onResourceStop", function(resource)
+    if resource == inventoryName then itemCache = nil end
+end)
 
 ---Every item the inventory knows, by name
 ---@return table<string, table>
@@ -80,7 +88,22 @@ end
 ---@param item string item name
 ---@return string
 function CodemInventory:itemName(item)
+    if not self:itemExists(item) then return string.format("Item Not Found! %s", item) end
     return codemInventory:GetItemLabel(item)
+end
+
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function CodemInventory:itemExists(item)
+    if type(item) ~= "string" then return false end
+    if not itemCache then
+        if GetResourceState(inventoryName) ~= "started" then return false end
+        local list = codemInventory:GetItemList()
+        if type(list) ~= "table" then return false end
+        itemCache = list
+    end
+    return itemCache[item] ~= nil
 end
 
 ---First stack of an item the player carries ({ amount = 0 } when there is none)

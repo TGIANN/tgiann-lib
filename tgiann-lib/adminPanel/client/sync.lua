@@ -30,6 +30,8 @@ local function load(records)
     end
     AdminPanel.ready = true
     for _, fn in ipairs(AdminPanel.hooks.ready) do run("ready", fn) end
+    -- other resources that mirror this script's panel data (tgiann-lib's inventory bridge) read it again now
+    TriggerEvent("tgiann-lib:adminPanel:ready", resource)
 end
 
 -- the files as they were when the resource started, then only what changed since (server/main.lua)

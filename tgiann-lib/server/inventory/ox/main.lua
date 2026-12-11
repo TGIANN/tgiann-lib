@@ -80,8 +80,15 @@ end
 ---@param item string item name
 ---@return string
 function OxInventory:itemName(item)
-    local items = oxInventory:Items()
-    return items[item] and items[item].label or "İtem Not Found; " .. item
+    local itemData = oxInventory:Items(item)
+    return itemData and itemData.label or string.format("Item Not Found! %s", item)
+end
+
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function OxInventory:itemExists(item)
+    return type(item) == "string" and oxInventory:Items(item) ~= nil
 end
 
 ---First stack of an item the player carries ({ amount = 0 } when there is none)

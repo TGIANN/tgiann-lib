@@ -3,7 +3,41 @@ if not config["tgiann-inventory"] then return end
 ---Inventory functions for tgiann-inventory
 ---@class TgiannInventory : Bridge
 TgiannInventory = Class("TgiannInventory", Bridge)
-local tgiannInventory = exports[configCore.frameworkConfig.tgiannInventoryScriptName]
+local inventoryName = configCore.frameworkConfig.tgiannInventoryScriptName
+local tgiannInventory = exports[inventoryName]
+
+---@type table<string, true>? lowercase names the inventory knows; read once, kept by its own itemList event
+local knownNames
+
+---@param list table? the inventory's item list by name
+local function setKnownNames(list)
+    local names = {}
+    for name in pairs(list) do names[name] = true end
+    knownNames = names
+end
+
+-- local event of tgiann-inventory: after its start and after every item edit in its admin panel
+AddEventHandler("tgiann-inventory:itemList", function(list)
+    if type(list) == "table" then setKnownNames(list) end
+end)
+
+AddEventHandler("onResourceStop", function(resource)
+    if resource == inventoryName then knownNames = nil end
+end)
+
+---@param item any
+---@return boolean
+local function isKnown(item)
+    if type(item) ~= "string" then return false end
+    if not knownNames then
+        if GetResourceState(inventoryName) ~= "started" then return false end
+        local list = tgiannInventory:Items()
+        if type(list) ~= "table" then return false end
+        setKnownNames(list)
+    end
+    ---@cast knownNames table<string, true>
+    return knownNames[item:lower()] == true
+end
 
 ---Console error for a tgiann-inventory function the framework lacks (its installation steps were skipped)
 ---@param functionName string
@@ -43,8 +77,9 @@ end
 ---@param amount integer
 ---@param slot? integer slot (any slot when nil)
 ---@param metadata? table item metadata
----@return boolean
+---@return boolean false for an item the inventory does not know (its AddItem errors on one)
 function TgiannInventory:addItem(xPlayer, item, amount, slot, metadata)
+    if not isKnown(item) then return false end
     local src = tgiLib.getSource(xPlayer)
     return tgiannInventory:AddItem(src, item, amount, slot, metadata)
 end
@@ -55,8 +90,9 @@ end
 ---@param amount integer
 ---@param slot? integer slot (any slot when nil)
 ---@param metadata? table item metadata
----@return boolean
+---@return boolean false for an item the inventory does not know
 function TgiannInventory:addItemToStash(stashName, item, amount, slot, metadata)
+    if not isKnown(item) then return false end
     return exports["tgiann-inventory"]:AddItemToSecondaryInventory("stash", stashName, item, amount, slot, metadata)
 end
 
@@ -79,16 +115,19 @@ function TgiannInventory:getStashItemByName(stashName, item)
     return exports["tgiann-inventory"]:GetItemByNameFromSecondaryInventory("stash", stashName, item)
 end
 
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function TgiannInventory:itemExists(item)
+    return isKnown(item)
+end
+
 ---Label of an item
 ---@param item string item name
 ---@return string
 function TgiannInventory:itemName(item)
-    local itemData = tgiannInventory:Items(item)
-    if itemData then
-        return itemData.label
-    else
-        return string.format("Item Not Found! %s", item)
-    end
+    if not self:itemExists(item) then return string.format("Item Not Found! %s", item) end
+    return tgiannInventory:Items(item).label
 end
 
 ---First stack of an item the player carries ({ amount = 0 } when there is none)

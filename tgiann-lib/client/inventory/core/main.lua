@@ -33,6 +33,13 @@ function CoreInventory:itemName(item)
     end
 end
 
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function CoreInventory:itemExists(item)
+    return self:Items()[item] ~= nil
+end
+
 ---Definition (label, weight...) of an item
 ---@param item string item name
 ---@return table?

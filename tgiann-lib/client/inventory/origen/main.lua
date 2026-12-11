@@ -31,6 +31,13 @@ function OrigenInventory:itemName(item)
     end
 end
 
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function OrigenInventory:itemExists(item)
+    return items[item] ~= nil
+end
+
 ---Definition (label, weight...) of an item
 ---@param item string item name
 ---@return table?

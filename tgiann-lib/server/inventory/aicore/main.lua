@@ -101,6 +101,13 @@ function AiCoreInventory:itemName(item)
     return definition and definition.label or "Item Not Found; " .. item
 end
 
+---Whether the inventory knows the item
+---@param item string item name
+---@return boolean
+function AiCoreInventory:itemExists(item)
+    return type(item) == "string" and AiLib.inventory.getItemDefinition(item) ~= nil
+end
+
 ---First stack of an item the player carries ({ amount = 0 } when there is none)
 ---@param xPlayer table the framework's player object
 ---@param itemName string item name

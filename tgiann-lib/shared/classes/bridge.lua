@@ -52,6 +52,21 @@ local function resolvePlayer(player)
     return player
 end
 
+---Whether the inventory knows the item. Reads the whole item list; a bridge with a lookup for one name overrides it
+---@param item string item name
+---@return boolean
+function Bridge:itemExists(item)
+    if type(item) ~= "string" or not tgiLib.Items then return false end
+    local items = tgiLib.Items()
+    if type(items) ~= "table" then return false end
+    if items[item] ~= nil then return true end
+    -- a list of items instead of a map by name (a custom inventory bridge may return one)
+    for _, data in ipairs(items) do
+        if type(data) == "table" and data.name == item then return true end
+    end
+    return false
+end
+
 ---Every method of the bridge's class chain becomes tgiLib.<name> as a plain function, and every alias is copied
 ---as it is. tgiLib reaches other resources through the getCore export, so the instance itself never goes in it.
 function Bridge:expose()
