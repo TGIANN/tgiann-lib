@@ -51,6 +51,34 @@ local function isDatabaseTableCollumnExist(tableName, columnName)
     return result and result > 0
 end
 
+---The text with everything inside quotes ('...', "...", `...`, a \' escape included) turned into spaces, same length:
+---searching it finds parens, commas, comments and keywords of the sql only, at the same positions as in the text
+---@param text string
+---@return string
+local function maskQuoted(text)
+    local out, quote, escaped = {}, nil, false
+    for i = 1, #text do
+        local char = text:sub(i, i)
+        if quote then
+            if escaped then
+                escaped = false
+            elseif char == "\\" then
+                escaped = true
+            elseif char == quote then
+                quote = nil
+                out[i] = char
+                goto continue
+            end
+            out[i] = " "
+        else
+            if char == "'" or char == '"' or char == "`" then quote = char end
+            out[i] = char
+        end
+        ::continue::
+    end
+    return table.concat(out)
+end
+
 ---Column details (name, type, length, null, autoIncrement, default) of one column line of a CREATE TABLE
 ---@param columnDef string
 ---@return table
@@ -65,22 +93,26 @@ local function parseColumnDefinition(columnDef)
     local dataTypePart = columnDef:match("`?[%w_]+`?%s+(.+)")
     assert(dataTypePart, getErrorMsg("Could not extract data type part from: " .. columnDef))
 
-    -- Extract type and length - handle varchar(255) format properly
-    local typeWithLength = dataTypePart:match("([%w]+%([^%)]+%))")
-    if typeWithLength then
-        -- Type with parentheses like varchar(255)
-        column.type = typeWithLength:match("([%w]+)")
-        column.length = typeWithLength:match("%((%d+)%)")
-    else
-        -- Type without parentheses like int, text
-        column.type = dataTypePart:match("([%w]+)")
-        column.length = nil
-    end
+    -- the type is the first word; its arguments follow it: varchar(255), decimal(5,2). Words later on the line (a
+    -- CHECK (json_valid(...)), a COMMENT) are not the type
+    column.type = dataTypePart:match("^(%w+)")
+    column.length = dataTypePart:match("^%w+%s*%(%s*(%d+)")
+    column.precision, column.scale = dataTypePart:match("^%w+%s*%(%s*(%d+)%s*,%s*(%d+)%s*%)")
+    -- ADD / MODIFY write the line as the sql file has it, so nothing the parser does not compare (scale, UNSIGNED,
+    -- COLLATE, ON UPDATE, CHECK) is lost
+    column.definition = dataTypePart
 
     -- Check constraints
     column.null = not dataTypePart:upper():find("NOT NULL")
     column.autoIncrement = dataTypePart:upper():find("AUTO_INCREMENT") ~= nil
-    column.default = dataTypePart:match("DEFAULT%s+([^%s]+)")
+    -- a quoted default is the whole quoted text ('a (b), c', 'it\'s'), otherwise the word after DEFAULT
+    local masked = maskQuoted(dataTypePart)
+    local _, defaultEnd = masked:upper():find("%f[%w]DEFAULT%s+")
+    if defaultEnd then
+        local first = dataTypePart:sub(defaultEnd + 1, defaultEnd + 1)
+        local close = (first == "'" or first == '"') and masked:find(first, defaultEnd + 2, true)
+        column.default = close and dataTypePart:sub(defaultEnd + 1, close) or dataTypePart:match("^[^%s,]+", defaultEnd + 1)
+    end
 
     return column
 end
@@ -95,6 +127,8 @@ local function getDatabaseColumnInfo(tableName, columnName)
             COLUMN_NAME,
             DATA_TYPE,
             CHARACTER_MAXIMUM_LENGTH,
+            NUMERIC_PRECISION,
+            NUMERIC_SCALE,
             IS_NULLABLE,
             COLUMN_DEFAULT,
             EXTRA
@@ -113,10 +147,23 @@ local function getDatabaseColumnInfo(tableName, columnName)
         name = result.COLUMN_NAME,
         type = result.DATA_TYPE:upper(),
         length = result.CHARACTER_MAXIMUM_LENGTH,
+        precision = result.NUMERIC_PRECISION,
+        scale = result.NUMERIC_SCALE,
         null = result.IS_NULLABLE == "YES",
         default = result.COLUMN_DEFAULT,
         autoIncrement = result.EXTRA:find("auto_increment") ~= nil
     }
+end
+
+---A column line without its inline PRIMARY KEY / UNIQUE (KEY): MODIFY must not add a second key to the column
+---@param definition string
+---@return string
+local function withoutKeys(definition)
+    for _, word in ipairs({ "%s+PRIMARY%s+KEY", "%s+UNIQUE%s+KEY", "%s+UNIQUE" }) do
+        local from, to = maskQuoted(definition):upper():find(word .. "%f[%W]")
+        if from then definition = definition:sub(1, from - 1) .. definition:sub(to + 1) end
+    end
+    return definition
 end
 
 ---Whether the column of the sql file and the database's column are the same
@@ -176,6 +223,13 @@ local function compareColumns(sqlColumn, dbColumn)
         end
     end
 
+    -- Precision / scale mismatch for decimal types
+    if sqlType == "DECIMAL" and sqlColumn.precision then
+        if tonumber(sqlColumn.precision) ~= tonumber(dbColumn.precision) or tonumber(sqlColumn.scale) ~= tonumber(dbColumn.scale) then
+            return false
+        end
+    end
+
     -- Null constraint mismatch
     if sqlColumn.null ~= dbColumn.null then
         return false
@@ -194,16 +248,27 @@ local function compareColumns(sqlColumn, dbColumn)
             return nil
         end
         default = tostring(default)
-        -- Strip surrounding quotes that MariaDB/SQL may add
-        default = default:gsub("^'(.*)'$", "%1")
-        default = default:gsub('^"(.*)"$', "%1")
+        -- a quoted default is compared by its text ('0' of an INT is 0): the sql file escapes a quote as \' or '',
+        -- MariaDB reports it as ''
+        local quoted = default:match("^'(.*)'$") or default:match('^"(.*)"$')
+        if quoted then
+            return (quoted:gsub("\\(.)", "%1"):gsub("''", "'"):gsub('""', '"'))
+        end
         if default:upper() == "NULL" then
             return nil
+        end
+        -- MariaDB reports CURRENT_TIMESTAMP as current_timestamp()
+        if default:lower():match("^current_timestamp%(?%)?$") then
+            return "current_timestamp()"
         end
         return default
     end
 
-    if normalizeDefault(sqlColumn.default) ~= normalizeDefault(dbColumn.default) then
+    local sqlDefault, dbDefault = normalizeDefault(sqlColumn.default), normalizeDefault(dbColumn.default)
+    -- numbers by value: MariaDB reports DEFAULT 0 of a decimal(5,2) as 0.00
+    if tonumber(sqlDefault) and tonumber(dbDefault) then
+        if tonumber(sqlDefault) ~= tonumber(dbDefault) then return false end
+    elseif sqlDefault ~= dbDefault then
         return false
     end
 
@@ -322,10 +387,29 @@ local function parseCreateTableStatement(statement)
         references = extractForeignKeyReferences(statement)
     }
 
-    -- Extract columns section - handle multiline properly
+    -- the column section: from the first "(" to the ")" that closes it (table options after it, ENGINE or none, do not
+    -- matter)
     local startPos = statement:find("%(")
-    local endPos = statement:find("%)%s*ENGINE") -- Find closing paren before ENGINE
+    local endPos
+    if startPos then
+        -- parens and commas inside quotes ('a (b', `name`) are text
+        local masked = maskQuoted(statement)
+        local depth = 0
+        for i = startPos, #masked do
+            local char = masked:sub(i, i)
+            if char == "(" then
+                depth = depth + 1
+            elseif char == ")" then
+                depth = depth - 1
+                if depth == 0 then
+                    endPos = i
+                    break
+                end
+            end
+        end
+    end
     if not startPos or not endPos then
+        lib.print.warn(("[DATABASE CREATOR] Could not read the columns of table %s, its missing columns are not added"):format(tableName))
         return tbl
     end
 
@@ -342,8 +426,9 @@ local function parseCreateTableStatement(statement)
         if trimmed ~= "" then columns[#columns + 1] = trimmed end
     end
 
-    for i = 1, #columnsSection do
-        local char = columnsSection:sub(i, i)
+    local maskedSection = maskQuoted(columnsSection)
+    for i = 1, #maskedSection do
+        local char = maskedSection:sub(i, i)
         if char == "(" then
             parenLevel = parenLevel + 1
         elseif char == ")" then
@@ -400,7 +485,10 @@ function CreateDatabaseTable(fileLocation)
 
     -- Better SQL parsing - preserve formatting better
     for rawLine in file:gmatch("[^\r\n]+") do
-        local line = rawLine:match("^%s*(.-)%s*$") -- trim
+        -- a comment at the end of a line (`-- note`, `# note`) is no sql; a "--" or "#" inside quotes is text
+        local masked = maskQuoted(rawLine)
+        local commentAt = masked:find("%-%-%s") or masked:find("%-%-$") or masked:find("#")
+        local line = (commentAt and rawLine:sub(1, commentAt - 1) or rawLine):match("^%s*(.-)%s*$") -- trim
         if line ~= "" and not line:match("^%-%-") and not line:match("^/%*") then
             statementLines[#statementLines + 1] = line
             if line:match(";%s*$") then
@@ -437,22 +525,7 @@ function CreateDatabaseTable(fileLocation)
                         local alterStatement = string.format("ALTER TABLE `%s` MODIFY COLUMN `%s`", tableInfo.name,
                             columnName)
 
-                        -- Build column definition
-                        local columnDef = sqlColumn.type:upper()
-                        if sqlColumn.length then
-                            columnDef = columnDef .. "(" .. sqlColumn.length .. ")"
-                        end
-                        if not sqlColumn.null then
-                            columnDef = columnDef .. " NOT NULL"
-                        end
-                        if sqlColumn.autoIncrement then
-                            columnDef = columnDef .. " AUTO_INCREMENT"
-                        end
-                        if sqlColumn.default then
-                            columnDef = columnDef .. " DEFAULT " .. sqlColumn.default
-                        end
-
-                        alterStatement = alterStatement .. " " .. columnDef
+                        alterStatement = alterStatement .. " " .. withoutKeys(sqlColumn.definition)
 
                         local success, err = pcall(function()
                             MySQL.query.await(alterStatement)
@@ -465,23 +538,10 @@ function CreateDatabaseTable(fileLocation)
                 else
                     local alterStatement = string.format("ALTER TABLE `%s` ADD COLUMN `%s`", tableInfo.name, columnName)
 
-                    -- Build column definition
-                    local columnDef = sqlColumn.type:upper()
-                    if sqlColumn.length then
-                        columnDef = columnDef .. "(" .. sqlColumn.length .. ")"
-                    end
-                    if not sqlColumn.null then
-                        columnDef = columnDef .. " NOT NULL"
-                    end
-                    if sqlColumn.autoIncrement then
-                        columnDef = columnDef .. " AUTO_INCREMENT"
-                    end
-                    if sqlColumn.default then
-                        columnDef = columnDef .. " DEFAULT " .. sqlColumn.default
-                    end
+                    local columnDef = sqlColumn.definition
                     -- an AUTO_INCREMENT column must be a key in the same statement (error 1075 otherwise)
                     if sqlColumn.autoIncrement then
-                        columnDef = columnDef .. (tableInfo.primaryKey == columnName and " PRIMARY KEY" or " UNIQUE KEY")
+                        columnDef = withoutKeys(columnDef) .. (tableInfo.primaryKey == columnName and " PRIMARY KEY" or " UNIQUE KEY")
                     end
 
                     alterStatement = alterStatement .. " " .. columnDef

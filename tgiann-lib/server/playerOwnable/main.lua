@@ -102,6 +102,8 @@ end
 ---@field changeJob? { name: string, bossGrade?: number, employeeGrade?: number, onDuty?: boolean }
 ---@field noMoneyMsg? string
 ---@field tgiannShopData? { subCategory: string, name: { tr: string, en: string } | string, description: { tr: string, en: string } | string, image: string, coords: vector3 }
+---@field npcWorkspot? { coords: vector4, label: string } | false where an NPC hired for the business stands (w = heading) and
+---the place name players see (tgiann-npc-life jobs); nil / false = no NPC works there right now
 
 ---@class CPlayerOwnable : PlayerOwnableParam
 ---@field isBought boolean
@@ -301,6 +303,7 @@ function PlayerOwnable:GetData()
         owner = self.owner,
         tgiannShopData = self.tgiannShopData,
         ownerResource = self.ownerResource,
+        npcWorkspot = self.npcWorkspot,
     }
 end
 
@@ -583,6 +586,8 @@ local function CreateControlPanel(data, isBought, fromSql)
     if Panel then
         if fromSql then return lib.print.warn(("Player Ownable Added multiple times in SQL: %s"):format(data.keyName)) end -- the same business must not be created twice while core loads the rows from sql
         Panel.maxEmployee = data.maxEmployee
+        -- set, not merged: a script that stops giving a spot takes it away
+        Panel.npcWorkspot = data.npcWorkspot
         Panel:UpdateData({
             rentMoneyPercent = data.rentMoneyPercent,
             rentPeriodDay = data.rentPeriodDay,
@@ -609,6 +614,8 @@ local function CreateControlPanel(data, isBought, fromSql)
         if data.canHireEmployee then
             Panel:LoadEmployeeList()
         end
+        -- its script started again or changed the business (name, spots): readers of its data take it again
+        NotifyOwnableChanged(Panel, "businessUpdated", Panel.isBought and { Panel.owner } or {}, { owner = Panel.isBought and Panel.owner or nil })
 
         return Panel
     end
@@ -1635,6 +1642,17 @@ Export('UpdateControlPanelData', function(keyName, dataKey, dataValue)
     local data = {}
     if type(dataKey) == "table" then data = dataKey else data[dataKey] = dataValue end
     Panel:UpdateData(data)
+    NotifyOwnableChanged(Panel, "businessUpdated", Panel.isBought and { Panel.owner } or {}, { owner = Panel.isBought and Panel.owner or nil })
+end)
+
+-- the script of a business stopped: no NPC works there until it gives the business again (CreateControlPanel)
+AddEventHandler("onResourceStop", function(resource)
+    for _, panel in pairs(controlPanels) do
+        if panel.ownerResource == resource and panel.npcWorkspot then
+            panel.npcWorkspot = false
+            NotifyOwnableChanged(panel, "businessUpdated", panel.isBought and { panel.owner } or {}, { owner = panel.isBought and panel.owner or nil })
+        end
+    end
 end)
 
 Export('ControlPanelAddMoney', ControlPanelAddMoney)

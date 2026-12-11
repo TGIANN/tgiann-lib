@@ -227,7 +227,7 @@ function KeyPromptRegistry:_addPoint(data)
 
     function point:onEnter()
         -- nearby() handles opening the button based on the exact distance band.
-        self.canAccess = canAccess(self)
+        self.canAccess = canAccess(data)
     end
 
     function point:onExit()
@@ -239,7 +239,7 @@ function KeyPromptRegistry:_addPoint(data)
         if not registry.prompts[self.name] then return end
 
         local canAccessLocation = cache(self.name, function()
-            return canAccess(self)
+            return canAccess(data)
         end, 2000)
 
         if self.canAccess and not canAccessLocation then

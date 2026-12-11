@@ -45,6 +45,9 @@
 --                        moves; withdrawnBy = citizenid of the owner emptying the safe from the boss menu)
 --   businessMoneyWithdrawn   { citizenIds = { owner }, citizenId, source, amount }
 --   businessTransferDeclined { citizenIds = { from, to }, fromCitizenId, toCitizenId, price, priceType }
+--   businessUpdated          { citizenIds = { owner } (empty while nobody bought it), owner? }
+--                        (its script called CreateControlPanel again or UpdateControlPanelData: it started again or
+--                        changed the business; read the business with GetControlPanelData)
 --
 -- Query hooks: the action never gets cancelled, the hook returns a table that is
 -- merged into the result (every hook's table is merged, later hooks override keys).
