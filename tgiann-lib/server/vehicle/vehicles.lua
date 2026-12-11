@@ -2,6 +2,9 @@
 -- Every read answers one shape (tgiLib.OwnedVehicle), props in the shape tgiLib.SetVehicleProperties applies.
 -- A plate is looked up with `plate = ?` (indexed) first and with TRIM(plate) only when that finds nothing (old rows
 -- saved with spaces), so a lookup never scans the table.
+-- Kora (config.kora): `state` is an ENUM('out', 'garaged', 'impounded') and deleted vehicles stay in the table with
+-- deleted_at set (their plate stays taken). Its garages read `model` and `garage_id`; the QB `vehicle` and `garage`
+-- columns are kept in step for scripts that read those.
 
 ---@class tgiLib.OwnedVehicle
 ---@field plate string
@@ -56,6 +59,18 @@ local function fromAi(vehicle)
 end
 
 local QB_STATES = { [0] = "out", [1] = "garage", [2] = "impound" }
+local KORA_STATES = { out = "out", garaged = "garage", impounded = "impound" }
+local TO_KORA_STATE = { out = "out", garage = "garaged", impound = "impounded" }
+-- reads leave Kora's deleted vehicles out
+local LIVE = config.kora and " AND `deleted_at` IS NULL" or ""
+
+---The `state` value player_vehicles stores for a common state
+---@param state? "garage"|"out"|"impound"
+---@return integer|string
+local function qbStateOf(state)
+    if config.kora then return TO_KORA_STATE[state] or "out" end
+    return state == "garage" and 1 or state == "impound" and 2 or 0
+end
 
 ---@param row table a framework vehicle table row
 ---@return tgiLib.OwnedVehicle
@@ -77,10 +92,10 @@ local function fromRow(row)
         plate = row.plate,
         owner = row.citizenid,
         job = row.job ~= "" and row.job or nil,
-        model = row.vehicle,
+        model = config.kora and row.model or row.vehicle,
         props = props or {},
-        state = QB_STATES[tonumber(row.state) or 0] or "out",
-        garage = row.garage,
+        state = (config.kora and KORA_STATES[row.state] or QB_STATES[tonumber(row.state) or 0]) or "out",
+        garage = config.kora and row.garage_id or row.garage,
     }
 end
 
@@ -92,12 +107,14 @@ end
 
 ---One row by plate: the indexed lookup, then the trimmed one for old rows saved with spaces
 ---@param plate string
+---@param withDeleted? boolean also a vehicle Kora deleted (its plate is still taken)
 ---@return table|nil
-local function rowOf(plate)
+local function rowOf(plate, withDeleted)
     local tableName = tableOf()
+    local live = withDeleted and "" or LIVE
     plate = tgiLib.trim(plate)
-    return MySQL.single.await(("SELECT * FROM `%s` WHERE `plate` = ? LIMIT 1"):format(tableName), { plate })
-        or MySQL.single.await(("SELECT * FROM `%s` WHERE TRIM(`plate`) = ? LIMIT 1"):format(tableName), { plate })
+    return MySQL.single.await(("SELECT * FROM `%s` WHERE `plate` = ?%s LIMIT 1"):format(tableName, live), { plate })
+        or MySQL.single.await(("SELECT * FROM `%s` WHERE TRIM(`plate`) = ?%s LIMIT 1"):format(tableName, live), { plate })
 end
 
 ---Updates one vehicle by plate (indexed first, trimmed after); the number of rows changed
@@ -116,7 +133,8 @@ local function updateRow(set, values, plate, extraWhere, extraValues)
     if extraValues then
         for i = 1, #extraValues do args[#args + 1] = extraValues[i] end
     end
-    local where = extraWhere and (" AND " .. extraWhere) or ""
+    -- a vehicle Kora deleted is not changed any more
+    local where = (extraWhere and (" AND " .. extraWhere) or "") .. LIVE
     local affected = MySQL.update.await(("UPDATE `%s` SET %s WHERE `plate` = ?%s"):format(tableName, set, where), args) or 0
     if affected > 0 then return affected end
     return MySQL.update.await(("UPDATE `%s` SET %s WHERE TRIM(`plate`) = ?%s"):format(tableName, set, where), args) or 0
@@ -154,7 +172,7 @@ function tgiLib.Vehicles.findMany(plates)
         trimmed[i] = tgiLib.trim(plates[i])
         wanted[trimmed[i]] = true
     end
-    for _, row in ipairs(MySQL.query.await(("SELECT * FROM `%s` WHERE `plate` IN (?)"):format(tableName), { trimmed }) or {}) do
+    for _, row in ipairs(MySQL.query.await(("SELECT * FROM `%s` WHERE `plate` IN (?)%s"):format(tableName, LIVE), { trimmed }) or {}) do
         out[#out + 1] = fromRow(row)
         wanted[tgiLib.trim(row.plate)] = nil
     end
@@ -162,7 +180,7 @@ function tgiLib.Vehicles.findMany(plates)
     local missing = {}
     for plate in pairs(wanted) do missing[#missing + 1] = plate end
     if #missing > 0 then
-        for _, row in ipairs(MySQL.query.await(("SELECT * FROM `%s` WHERE TRIM(`plate`) IN (?)"):format(tableName), { missing }) or {}) do
+        for _, row in ipairs(MySQL.query.await(("SELECT * FROM `%s` WHERE TRIM(`plate`) IN (?)%s"):format(tableName, LIVE), { missing }) or {}) do
             out[#out + 1] = fromRow(row)
         end
     end
@@ -173,8 +191,11 @@ end
 ---@param plate string
 ---@return boolean
 function tgiLib.Vehicles.exists(plate)
-    if isAiCore and tgiLib.trim(plate):upper():find("^AI") then return true end
-    return tgiLib.Vehicles.find(plate) ~= nil
+    if isAiCore then
+        if tgiLib.trim(plate):upper():find("^AI") then return true end
+        return tgiLib.Vehicles.find(plate) ~= nil
+    end
+    return rowOf(plate, true) ~= nil
 end
 
 ---The citizenid of a vehicle's owner (nil for none or a job's fleet on ai-core). Waits.
@@ -200,7 +221,7 @@ function tgiLib.Vehicles.of(citizenId, job, personalOnly)
         return out
     end
     local tableName, ownerColumn = tableOf()
-    local query = ("SELECT * FROM `%s` WHERE `%s` = ?"):format(tableName, ownerColumn)
+    local query = ("SELECT * FROM `%s` WHERE `%s` = ?%s"):format(tableName, ownerColumn, LIVE)
     local args = { citizenId }
     if job then
         query = query .. " AND `job` = ?"
@@ -219,7 +240,7 @@ end
 function tgiLib.Vehicles.count(citizenId)
     if isAiCore then return #tgiLib.Vehicles.of(citizenId) end
     local tableName, ownerColumn = tableOf()
-    return tonumber(MySQL.scalar.await(("SELECT COUNT(*) FROM `%s` WHERE `%s` = ?"):format(tableName, ownerColumn), { citizenId })) or 0
+    return tonumber(MySQL.scalar.await(("SELECT COUNT(*) FROM `%s` WHERE `%s` = ?%s"):format(tableName, ownerColumn, LIVE), { citizenId })) or 0
 end
 
 ---Gives a citizen (or with `options.job` a job vehicle) an owned vehicle. The plate is `options.plate`, else the props'
@@ -256,8 +277,12 @@ function tgiLib.Vehicles.create(citizenId, model, props, options)
     end
     local xPlayer = tgiLib.getPlayerById(citizenId)
     local license = xPlayer and xPlayer.PlayerData.license or MySQL.scalar.await("SELECT `license` FROM `players` WHERE `citizenid` = ? LIMIT 1", { citizenId })
-    local state = options.state == "garage" and 1 or options.state == "impound" and 2 or 0
-    if options.job then
+    local state = qbStateOf(options.state)
+    if config.kora then
+        MySQL.insert.await("INSERT INTO `player_vehicles` (`license`, `citizenid`, `model`, `vehicle`, `hash`, `mods`, `plate`, `garage_id`, `garage`, `state`, `job`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", {
+            license, citizenId, model, model, joaat(model), json.encode(props), plate, options.garage, options.garage, state, options.job,
+        })
+    elseif options.job then
         MySQL.insert.await("INSERT INTO `player_vehicles` (`license`, `citizenid`, `vehicle`, `hash`, `mods`, `plate`, `garage`, `state`, `job`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", {
             license, citizenId, model, joaat(model), json.encode(props), plate, options.garage, state, options.job,
         })
@@ -333,7 +358,8 @@ function tgiLib.Vehicles.setState(plate, state, garage)
         return true
     end
     if isEsx then return updateRow("`stored` = ?", { state == "garage" and 1 or 0 }, plate) > 0 end
-    local qbState = state == "garage" and 1 or state == "impound" and 2 or 0
+    local qbState = qbStateOf(state)
+    if garage and config.kora then return updateRow("`state` = ?, `garage_id` = ?, `garage` = ?", { qbState, garage, garage }, plate) > 0 end
     if garage then return updateRow("`state` = ?, `garage` = ?", { qbState, garage }, plate) > 0 end
     return updateRow("`state` = ?", { qbState }, plate) > 0
 end
@@ -349,6 +375,8 @@ function tgiLib.Vehicles.remove(plate)
         exports[VEHICLES]:DeleteVehicle(vehicle.id)
         return true
     end
+    -- Kora deletes softly (the plate stays taken, its own deletes do the same)
+    if config.kora then return updateRow("`deleted_at` = NOW()", {}, plate) > 0 end
     local tableName = tableOf()
     plate = tgiLib.trim(plate)
     local affected = MySQL.update.await(("DELETE FROM `%s` WHERE `plate` = ?"):format(tableName), { plate }) or 0

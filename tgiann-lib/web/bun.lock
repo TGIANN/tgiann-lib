@@ -6,7 +6,7 @@
       "name": "ui",
       "dependencies": {
         "@fontsource-variable/inter": "^5.2.5",
-        "@fontsource/roboto": "^5.2.5",
+        "@fontsource-variable/roboto": "^5.3.1",
         "@react-three/drei": "^10.0.0",
         "@react-three/fiber": "^9.0.0",
         "@reduxjs/toolkit": "^2.8.2",
@@ -158,7 +158,7 @@
 
     "@fontsource-variable/inter": ["@fontsource-variable/inter@5.2.6", "", {}, "sha512-jks/bficUPQ9nn7GvXvHtlQIPudW7Wx8CrlZoY8bhxgeobNxlQan8DclUJuYF2loYRrGpfrhCIZZspXYysiVGg=="],
 
-    "@fontsource/roboto": ["@fontsource/roboto@5.2.6", "", {}, "sha512-hzarG7yAhMoP418smNgfY4fO7UmuUEm5JUtbxCoCcFHT0hOJB+d/qAEyoNjz7YkPU5OjM2LM8rJnW8hfm0JLaA=="],
+    "@fontsource-variable/roboto": ["@fontsource-variable/roboto@5.3.1", "", {}, "sha512-EwmnbMFAw4WSkTuo6P2UFdOxW5EEN/A2dVMWy1w22/NXbH2yo0opHgaN95lbdKYoGsWBv11LbTesm8oX42DijQ=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.1", "", {}, "sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA=="],
 

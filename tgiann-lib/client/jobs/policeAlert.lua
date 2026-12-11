@@ -51,7 +51,8 @@ tgiLib.PoliceAlert = function(data)
     end
 
     if IsResourceStarted("tgiann-policealert") then
-        exports["tgiann-policealert"]:Alert(data)
+        -- PoliceAlertData is tgiann-policealert's own shape (its type names it SendAlertType; vector3 coords read the same)
+        exports["tgiann-policealert"]:Alert(data --[[@as SendAlertType]])
         return true
     end
 

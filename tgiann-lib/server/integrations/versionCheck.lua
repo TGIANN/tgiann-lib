@@ -33,7 +33,8 @@ end
 ---@param needVersion string "1.2.3"
 ---@param link? string where to download it
 tgiLib.VersionCheck = function(resourceName, needVersion, link)
-    local currentVersion = GetResourceMetadata(resourceName, 'version', 0)
+    -- a resource that provides this one (kora_lib for ox_lib) reports the version it hosts as `<name>_version`
+    local currentVersion = GetResourceMetadata(resourceName, resourceName .. '_version', 0) or GetResourceMetadata(resourceName, 'version', 0)
     if not currentVersion or not parseVersion(currentVersion) then return lib.print.error(("Unable to determine current resource version for '%s'"):format(resourceName)) end
 
     local result = compareVersions(currentVersion, needVersion)

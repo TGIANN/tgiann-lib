@@ -40,6 +40,7 @@ local frameworks = {
 	configCore.frameworkConfig.aiCoreScriptName,
 	configCore.frameworkConfig.esxScriptName,
 	configCore.frameworkConfig.qbxScriptName, -- before qb-core: qbx_core provides qb-core
+	configCore.frameworkConfig.koraScriptName, -- before qb-core: kora_core provides qb-core
 	configCore.frameworkConfig.qbScriptName,
 }
 
@@ -67,6 +68,11 @@ elseif framework == configCore.frameworkConfig.qbxScriptName then
 	config.framework = "qb"
 	config.qbx = true
 	lib.print.info(configCore.frameworkConfig.qbxScriptName)
+elseif framework == configCore.frameworkConfig.koraScriptName then
+	-- Kora answers as qb-core (QBCore object, events, zero-based grades); config.kora marks where its storage differs
+	config.framework = "qb"
+	config.kora = true
+	lib.print.info(configCore.frameworkConfig.koraScriptName)
 elseif framework == configCore.frameworkConfig.qbScriptName then
 	config.framework = "qb"
 	if GetConvar('qbx:enablebridge', 'true') == 'false' then

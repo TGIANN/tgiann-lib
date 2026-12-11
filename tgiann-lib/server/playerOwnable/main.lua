@@ -1378,7 +1378,7 @@ local function CanRemoveBusiness(Panel, src)
         source = src,
         citizenIds = members,
         isBought = Panel.isBought == true,
-        resource = src and nil or GetInvokingResource(),
+        resource = not src and GetInvokingResource() or nil,
         admin = src ~= nil,
     })
 end

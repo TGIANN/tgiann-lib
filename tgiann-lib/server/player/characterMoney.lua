@@ -1,5 +1,9 @@
 -- server: money of a character by citizenid on every framework, online (the framework's money calls) or not
--- (ai-core: its ledger; QBCore / ESX: the money JSON of players / users). `reason` defaults to the calling resource.
+-- (ai-core: its ledger; QBCore / ESX: the money JSON of players / users; Kora: its offline player, which saves through
+-- Kora's own locked storage). `reason` defaults to the calling resource.
+
+-- Kora keeps deleted characters in `players` (deleted_at set)
+local LIVE = config.kora and " AND `deleted_at` IS NULL" or ""
 
 ---@param account string
 ---@return string|nil tableName, string|nil idColumn, string|nil moneyColumn, string|nil key
@@ -21,6 +25,45 @@ local function frameworkMoneyTypes()
     end
 end
 
+---Kora: the citizenids whose offline player is being loaded and saved by this lib
+---@type table<string, true>
+local koraWriting = {}
+
+---Kora writes player rows from its own queue, so a raw UPDATE could be overwritten by a save still pending. A credit
+---goes through Kora's atomic `addOfflineMoney` (one locked UPDATE); Kora has no atomic offline debit, so a debit loads
+---Kora's offline player and saves it under Kora's write lock. That lock refuses a second writer ("busy"), so this
+---lib's own changes to one character wait for each other.
+---@param citizenId string
+---@param account string
+---@param delta number
+---@return number|false balance
+local function changeKoraOffline(citizenId, account, delta)
+    while koraWriting[citizenId] do Wait(0) end
+    koraWriting[citizenId] = true
+    local ok, balance = pcall(function()
+        if delta > 0 then
+            if not exports[configCore.frameworkConfig.koraScriptName]:addOfflineMoney(citizenId, account, delta) then return false end
+            return tgiLib.GetMoneyByCid(citizenId, account) or false
+        end
+        local xOffline = myFramework.Functions.GetOfflinePlayerByCitizenId(citizenId)
+        if not xOffline then return false end
+        local changed
+        if delta >= 0 then
+            changed = xOffline.Functions.AddMoney(account, delta)
+        else
+            changed = xOffline.Functions.RemoveMoney(account, -delta)
+        end
+        if not changed or not xOffline.Functions.Save() then return false end
+        return xOffline.Functions.GetMoney(account)
+    end)
+    koraWriting[citizenId] = nil
+    if not ok then
+        lib.print.error(("offline money change for %s failed: %s"):format(citizenId, balance))
+        return false
+    end
+    return balance
+end
+
 ---Changes the money JSON of an offline QBCore / ESX character; it only lands when nobody changed it in between and
 ---never goes below zero
 ---@param citizenId string
@@ -28,6 +71,7 @@ end
 ---@param delta number
 ---@return number|false balance
 local function changeOffline(citizenId, account, delta)
+    if config.kora then return changeKoraOffline(citizenId, account, delta) end
     local tableName, idColumn, column, key = offlineColumn(account)
     if not tableName then return false end
     local raw = MySQL.scalar.await(("SELECT `%s` FROM `%s` WHERE `%s` = ? LIMIT 1"):format(column, tableName, idColumn), { citizenId })
@@ -62,7 +106,7 @@ function tgiLib.GetMoneyByCid(citizenId, account)
     end
     local tableName, idColumn, column, key = offlineColumn(account)
     if not tableName then return nil end
-    local raw = MySQL.scalar.await(("SELECT `%s` FROM `%s` WHERE `%s` = ? LIMIT 1"):format(column, tableName, idColumn), { citizenId })
+    local raw = MySQL.scalar.await(("SELECT `%s` FROM `%s` WHERE `%s` = ?%s LIMIT 1"):format(column, tableName, idColumn, LIVE), { citizenId })
     local money = type(raw) == "string" and json.decode(raw) or nil
     return type(money) == "table" and (tonumber(money[key]) or 0) or nil
 end

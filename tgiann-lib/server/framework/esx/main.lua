@@ -333,5 +333,6 @@ end)
 
 lib.callback.register("tgiann-lib:getPlayerESXInventory", function(source)
     local xPlayer = myFramework.GetPlayerFromId(source)
+    if not xPlayer then return {} end
     return xPlayer.getInventory()
 end)

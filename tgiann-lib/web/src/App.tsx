@@ -1,6 +1,6 @@
 import DrawText from "./components/drawText/DrawText";
 import "@fontsource-variable/inter";
-import "@fontsource/roboto";
+import "./fontfaces.css";
 import Menu from "./components/menu/Menu";
 import "./css/main.css";
 import InputMenu from "./components/inputMenu/InputMenu";

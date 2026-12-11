@@ -214,8 +214,9 @@ function QbFramework:SearchCharacters(text, limit)
             JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.firstname')) AS firstname,
             JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.lastname')) AS lastname
         FROM players
-        WHERE CONCAT_WS(' ', JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.firstname')), JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.lastname'))) LIKE ? OR citizenid = ?
-        LIMIT ?]], { like, text, limit })
+        WHERE (CONCAT_WS(' ', JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.firstname')), JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.lastname'))) LIKE ? OR citizenid = ?)]]
+        -- Kora keeps deleted characters (deleted_at set)
+        .. (config.kora and " AND deleted_at IS NULL" or "") .. " LIMIT ?", { like, text, limit })
     local out = {}
     for i, row in ipairs(rows or {}) do out[i] = { citizenId = row.citizenid, name = ("%s %s"):format(row.firstname or "", row.lastname or "") } end
     return out

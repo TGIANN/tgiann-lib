@@ -1,5 +1,8 @@
 -- server: characters by citizenid on every framework, online or not (names, job holders, job grades)
 
+-- Kora keeps deleted characters in `players` (deleted_at set): offline reads leave them out
+local LIVE = config.kora and " AND `deleted_at` IS NULL" or ""
+
 ---The job of a character without one: ai-core's panel setting (jobs > unemployed), else configCore.unemployedJob
 ---@return { name: string, grade: integer }
 function tgiLib.GetUnemployedJob()
@@ -28,7 +31,7 @@ function tgiLib.GetCharacterInfos(ids)
     for first = 1, #ids, 500 do
         local chunk = { table.unpack(ids, first, math.min(first + 499, #ids)) }
         if config.framework == "qb" then
-            local rows = MySQL.query.await("SELECT `citizenid`, `charinfo` FROM `players` WHERE `citizenid` IN (?)", { chunk })
+            local rows = MySQL.query.await("SELECT `citizenid`, `charinfo` FROM `players` WHERE `citizenid` IN (?)" .. LIVE, { chunk })
             for i = 1, #(rows or {}) do
                 local info = json.decode(rows[i].charinfo or "{}") or {}
                 infos[rows[i].citizenid] = { firstname = info.firstname or "", lastname = info.lastname or "" }
@@ -72,7 +75,7 @@ function tgiLib.HasJobMembers(jobNames)
         end
         return false
     elseif config.framework == "qb" then
-        return MySQL.scalar.await("SELECT 1 FROM `players` WHERE JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) IN (?) LIMIT 1", { jobNames }) ~= nil
+        return MySQL.scalar.await("SELECT 1 FROM `players` WHERE JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) IN (?)" .. LIVE .. " LIMIT 1", { jobNames }) ~= nil
     elseif config.framework == "esx" then
         return MySQL.scalar.await("SELECT 1 FROM `users` WHERE `job` IN (?) LIMIT 1", { jobNames }) ~= nil
     end
@@ -94,7 +97,7 @@ function tgiLib.HasJobByCid(citizenId, jobName)
     local xPlayer = tgiLib.getPlayerById(citizenId)
     if xPlayer then return tgiLib.GetJobData(xPlayer).name == jobName end
     if config.framework == "qb" then
-        return MySQL.scalar.await("SELECT 1 FROM `players` WHERE `citizenid` = ? AND JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) = ? LIMIT 1", { citizenId, jobName }) ~= nil
+        return MySQL.scalar.await("SELECT 1 FROM `players` WHERE `citizenid` = ? AND JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) = ?" .. LIVE .. " LIMIT 1", { citizenId, jobName }) ~= nil
     elseif config.framework == "esx" then
         return MySQL.scalar.await("SELECT 1 FROM `users` WHERE `identifier` = ? AND `job` = ? LIMIT 1", { citizenId, jobName }) ~= nil
     end
@@ -122,7 +125,7 @@ function tgiLib.RemoveJobHolders(jobName)
 
     local rows
     if config.framework == "qb" then
-        rows = MySQL.query.await("SELECT `citizenid` AS `cid` FROM `players` WHERE JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) = ?", { jobName })
+        rows = MySQL.query.await("SELECT `citizenid` AS `cid` FROM `players` WHERE JSON_UNQUOTE(JSON_EXTRACT(`job`, '$.name')) = ?" .. LIVE, { jobName })
     elseif config.framework == "esx" then
         rows = MySQL.query.await("SELECT `identifier` AS `cid` FROM `users` WHERE `job` = ?", { jobName })
     end

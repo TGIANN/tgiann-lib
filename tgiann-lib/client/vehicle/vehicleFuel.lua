@@ -2,12 +2,10 @@
 ---@param level number 0-100
 ---@diagnostic disable-next-line: duplicate-set-field
 tgiLib.SetVehicleFuel = function(vehicle, level)
-    if config.framework == "aicore" then
-        -- ai-core's fuel layer keeps the "fuel" bag for whichever fuel script runs
+    if config.framework == "aicore" or IsResourceStarted("ox_fuel") then
+        -- the server sets the "fuel" bag (ox_fuel, ai-core's fuel layer): a client's bag write does not reach it in sv_stateBagStrictMode
         local netId = tgiLib.WaitForVehicleNetId(vehicle)
         if netId then TriggerServerEvent("tgiann-lib:server:setVehicleFuel", netId, level) end
-    elseif IsResourceStarted("ox_fuel") then
-        Entity(vehicle).state:set("fuel", level, true)
     elseif IsResourceStarted("LegacyFuel") then
         exports["LegacyFuel"]:SetFuel(vehicle, level)
     elseif IsResourceStarted("ps-fuel") then

@@ -132,6 +132,7 @@ configCore.frameworkConfig = {
     esxScriptName = "es_extended",                  -- https://github.com/esx-framework/esx_core/tree/main/%5Bcore%5D/es_extended
     qbScriptName = "qb-core",                       -- https://github.com/qbcore-framework/qb-core
     qbxScriptName = "qbx_core",                     -- https://github.com/Qbox-project/qbx_core
+    koraScriptName = "kora_core",                   -- https://github.com/KoraFiveM/kora_core (runs as qb-core through its QBCore layer)
     tgiannInventoryScriptName = "tgiann-inventory", -- https://store.tgiann.com/package/6251398
     oxInventoryScriptName = "ox_inventory",         -- https://github.com/overextended/ox_inventory
     codemInventoryScriptName = "codem-inventory",
