@@ -12,14 +12,16 @@ import { useText } from "../text";
 import type { GridSpec, Patch, Rec, TabSpec } from "../types";
 import { usePatch } from "../usePatch";
 import { cn, getAt, vhPx } from "../utils";
+import { useOptions } from "../widgets/options";
 import GridTile from "./GridTile";
-import { catalogOf, fill, GENDERS, sameCollection, sectionPatch, tilesOf, withListPrice, type Gender, type GridCollection, type Tile } from "./gridData";
+import { catalogOf, fill, GENDERS, isSet, sameCollection, sectionPatch, slotParts, tilesOf, withListPrice, type Gender, type GridCollection, type Tile } from "./gridData";
 
 /** a tile is about this wide; the grid fits as many as the width takes, at least 3 */
 const TILE_VH = 16;
 const BATCH = 2000;
 
-type Row = { type: "head"; coll: GridCollection } | { type: "tiles"; id: string; tiles: Tile[] };
+/** "all": the head of every collection of the slot at once, above the first one */
+type Row = { type: "all" } | { type: "head"; coll: GridCollection } | { type: "tiles"; id: string; tiles: Tile[] };
 
 function useColumns(ref: React.RefObject<HTMLDivElement | null>) {
   const [cols, setCols] = useState(4);
@@ -35,13 +37,14 @@ function useColumns(ref: React.RefObject<HTMLDivElement | null>) {
   return cols;
 }
 
-function SetPriceBody({ onSet, onDone }: { onSet: (price: number) => void; onDone: () => void }) {
+/** every: the price goes to every collection of the slot */
+function SetPriceBody({ every, onSet, onDone }: { every: boolean; onSet: (price: number) => void; onDone: () => void }) {
   const t = useT();
   const [price, setPrice] = useState(100);
   return (
     <>
-      <span className="text-[1.9vh] font-semibold leading-[1.2] text-white">{t("ADMIN_GRID_SET_PRICE_TITLE")}</span>
-      <p className="text-[1.35vh] leading-[1.5] text-[#FFFFFF99]">{t("ADMIN_GRID_SET_PRICE_DESC")}</p>
+      <span className="text-[1.9vh] font-semibold leading-[1.2] text-white">{t(every ? "ADMIN_GRID_SET_PRICE_ALL_TITLE" : "ADMIN_GRID_SET_PRICE_TITLE")}</span>
+      <p className="text-[1.35vh] leading-[1.5] text-[#FFFFFF99]">{t(every ? "ADMIN_GRID_SET_PRICE_ALL_DESC" : "ADMIN_GRID_SET_PRICE_DESC")}</p>
       <NumberField value={price} onCommit={setPrice} min={0} max={1000000000} step={10} decimals={0} unit="$" />
       <div className="flex justify-end gap-[0.8vh]">
         <Button variant="ghost" onClick={onDone}>
@@ -80,8 +83,10 @@ function GridTab({ tab }: { tab: TabSpec }) {
   // the price list shown is kept in the store: a link from a list record opens this tab on that list
   const list = useAdminSelector((s) => s.admin.gridList[tab.id] ?? "");
   const setList = (value: string) => dispatch(setGridList({ tab: tab.id, value }));
-  const [setPriceFor, setSetPriceFor] = useState<GridCollection | null>(null);
-  const [confirm, setConfirm] = useState<{ message: string; run: () => void } | null>(null);
+  const [setPriceFor, setSetPriceFor] = useState<GridCollection[] | null>(null);
+  const [confirm, setConfirm] = useState<{ message: string; label: string; run: () => void } | null>(null);
+  // a few set tiles among thousands are found again by hiding the rest
+  const [onlySet, setOnlySet] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const cols = useColumns(box);
   const listPath = grid.price?.listPath ?? "lists";
@@ -105,16 +110,37 @@ function GridTab({ tab }: { tab: TabSpec }) {
     if (grid.preview) void adminApi.action({ action: grid.preview, file, values: { gender } });
   }, [grid.preview, file, gender]);
 
+  // select mode: the options are made once here, not by every tile
+  const selectSpec = grid.mode === "select" ? grid.select : undefined;
+  const selectOptions = useOptions({ source: selectSpec?.source, none: selectSpec?.none });
+  const select = useMemo(
+    () =>
+      selectSpec && {
+        options: selectOptions,
+        searchPlaceholder: t("ADMIN_SELECT_SEARCH"),
+        moreLabel: (count: number) => t("ADMIN_SELECT_MORE", count),
+        footer: selectSpec.manage && { label: t(selectSpec.manage.label), onClick: () => dispatch(goTo({ tab: selectSpec.manage?.tab ?? "" })) },
+        play: selectSpec.play ? t("ADMIN_GRID_PLAY") : undefined,
+      },
+    [selectSpec, selectOptions, t, dispatch],
+  );
+
+  const setIn = useCallback((record: Rec | undefined) => isSet(grid, record, listShown, listPath), [grid, listShown, listPath]);
+
   const colls = catalog.slots[slot] ?? [];
+  // the tiles depend on the records only while "only set ones" filters them
+  const shownRecords = onlySet ? records : undefined;
   const rows = useMemo(() => {
-    const out: Row[] = [];
+    const out: Row[] = colls.length > 1 ? [{ type: "all" }] : [];
     for (const coll of colls) {
+      let tiles = tilesOf(grid, catalog, gender, slot, coll);
+      if (onlySet) tiles = tiles.filter((tile) => setIn(shownRecords?.[tile.key]));
+      if (onlySet && tiles.length === 0) continue;
       out.push({ type: "head", coll });
-      const tiles = tilesOf(grid, catalog, gender, slot, coll);
       for (let i = 0; i < tiles.length; i += cols) out.push({ type: "tiles", id: `${coll.c}:${i}`, tiles: tiles.slice(i, i + cols) });
     }
     return out;
-  }, [colls, grid, catalog, gender, slot, cols]);
+  }, [colls, grid, catalog, gender, slot, cols, onlySet, setIn, shownRecords]);
 
   /** the value of the tab's section a tile write leaves (price mode with a list: the whole lists map) */
   const sectionValue = useCallback(
@@ -132,9 +158,12 @@ function GridTab({ tab }: { tab: TabSpec }) {
     [file, send, sectionValue],
   );
 
-  const writeAll = (coll: GridCollection, value: (record: Rec | undefined) => unknown) => {
+  /** every tile of these collections (one collection's head, or all of the slot's) */
+  const tilesIn = (cs: GridCollection[]) => cs.flatMap((coll) => tilesOf(grid, catalog, gender, slot, coll));
+
+  const writeAll = (cs: GridCollection[], value: (record: Rec | undefined) => unknown) => {
     const patches: Patch[] = [];
-    for (const tile of tilesOf(grid, catalog, gender, slot, coll)) {
+    for (const tile of tilesIn(cs)) {
       const record = records?.[tile.key];
       const [section, v] = sectionValue(record, value(record));
       const patch = sectionPatch(file, tile.key, record, section, v);
@@ -144,10 +173,10 @@ function GridTab({ tab }: { tab: TabSpec }) {
   };
 
   const onPreview = useCallback(
-    (tile: Tile) => {
+    (tile: Tile, play?: string) => {
       if (!grid.preview) return;
       const [kind, id] = [slot.slice(0, slot.lastIndexOf("_")), slot.slice(slot.lastIndexOf("_") + 1)];
-      void adminApi.action({ action: grid.preview, file, values: { gender, kind, id: Number(id), collection: tile.collection, index: tile.index } });
+      void adminApi.action({ action: grid.preview, file, values: { gender, kind, id: Number(id), collection: tile.collection, index: tile.index, play } });
     },
     [grid.preview, file, gender, slot],
   );
@@ -159,35 +188,53 @@ function GridTab({ tab }: { tab: TabSpec }) {
     [settingsCtx, pickPath, pickedValue.texture],
   );
 
-  const marked = (coll: GridCollection) =>
-    tilesOf(grid, catalog, gender, slot, coll).filter((tile) => {
-      const r = records?.[tile.key];
-      if (grid.mode === "flag") return r?.[grid.path] === true;
-      if (listShown) return asRecord<number>(r?.[listPath])[listShown] !== undefined;
-      return typeof r?.[grid.path] === "number";
-    }).length;
+  const marked = (cs: GridCollection[]) => tilesIn(cs).filter((tile) => setIn(records?.[tile.key])).length;
 
-  const header = (coll: GridCollection) => {
-    const total = coll.l.length;
-    const on = marked(coll);
+  /** the head of one collection, or of all of them (title "All collections"): the same bulk actions on its tiles */
+  const header = (cs: GridCollection[], title: string) => {
+    const total = cs.reduce((n, coll) => n + coll.l.length, 0);
+    const on = marked(cs);
+    const every = cs.length > 1;
     let actions = null;
     if (grid.mode === "flag") {
       const all = on === total;
+      const label = t(all ? (grid.flag?.bulkOff ?? "ADMIN_GRID_ALL_OFF") : (grid.flag?.bulkOn ?? "ADMIN_GRID_ALL_ON"));
+      const run = () => writeAll(cs, () => !all);
       actions = (
-        <Button variant={all ? "ghost" : "secondary"} onClick={() => writeAll(coll, () => !all)}>
-          {t(all ? (grid.flag?.bulkOff ?? "ADMIN_GRID_ALL_OFF") : (grid.flag?.bulkOn ?? "ADMIN_GRID_ALL_ON"))}
+        <Button variant={all ? "ghost" : "secondary"} onClick={() => (every ? setConfirm({ message: t("ADMIN_GRID_ALL_CONFIRM"), label, run }) : run())}>
+          {label}
+        </Button>
+      );
+    } else if (grid.mode === "select") {
+      actions = on > 0 && (
+        <Button
+          variant="ghost"
+          icon={FaTrash}
+          onClick={() =>
+            setConfirm({ message: every ? t("ADMIN_GRID_CLEAR_ALL_CONFIRM") : t("ADMIN_GRID_CLEAR_CONFIRM", title), label: t("ADMIN_GRID_CLEAR"), run: () => writeAll(cs, () => undefined) })
+          }
+        >
+          {t("ADMIN_GRID_CLEAR")}
         </Button>
       );
     } else if (listShown) {
       actions = (
         <div className="flex gap-[0.6vh]">
           {on < total && (
-            <Button icon={FaPlus} onClick={() => writeAll(coll, (r) => asRecord<number>(r?.[listPath])[listShown] ?? (priceless ? 0 : defaultPrice))}>
+            <Button icon={FaPlus} onClick={() => writeAll(cs, (r) => asRecord<number>(r?.[listPath])[listShown] ?? (priceless ? 0 : defaultPrice))}>
               {t("ADMIN_GRID_LIST_ADD_ALL")}
             </Button>
           )}
           {on > 0 && (
-            <Button variant="ghost" icon={FaTrash} onClick={() => writeAll(coll, () => undefined)}>
+            <Button
+              variant="ghost"
+              icon={FaTrash}
+              onClick={() =>
+                every
+                  ? setConfirm({ message: t("ADMIN_GRID_LIST_REMOVE_ALL_CONFIRM", labelOf(grid.price?.lists ?? "", listShown)), label: t("ADMIN_GRID_LIST_REMOVE_ALL"), run: () => writeAll(cs, () => undefined) })
+                  : writeAll(cs, () => undefined)
+              }
+            >
               {t("ADMIN_GRID_LIST_REMOVE_ALL")}
             </Button>
           )}
@@ -196,12 +243,12 @@ function GridTab({ tab }: { tab: TabSpec }) {
     } else {
       actions = (
         <div className="flex gap-[0.6vh]">
-          <Button onClick={() => setSetPriceFor(coll)}>{t("ADMIN_GRID_SET_PRICE")}</Button>
+          <Button onClick={() => setSetPriceFor(cs)}>{t("ADMIN_GRID_SET_PRICE")}</Button>
           {on > 0 && (
             <Button
               variant="ghost"
               icon={FaTrash}
-              onClick={() => setConfirm({ message: t("ADMIN_GRID_CLEAR_PRICES_CONFIRM", coll.c || t("ADMIN_GRID_BASE")), run: () => writeAll(coll, () => undefined) })}
+              onClick={() => setConfirm({ message: every ? t("ADMIN_GRID_CLEAR_PRICES_ALL_CONFIRM") : t("ADMIN_GRID_CLEAR_PRICES_CONFIRM", title), label: t("ADMIN_GRID_CLEAR_PRICES"), run: () => writeAll(cs, () => undefined) })}
             >
               {t("ADMIN_GRID_CLEAR_PRICES")}
             </Button>
@@ -210,9 +257,9 @@ function GridTab({ tab }: { tab: TabSpec }) {
       );
     }
     return (
-      <div className="flex items-center gap-[1.2vh] pb-[1vh] pt-[1.6vh]">
+      <div className={cn("flex items-center gap-[1.2vh] pb-[1vh] pt-[1.6vh]", every && "border-b border-[#FFFFFF14]")}>
         <span className="flex min-w-0 flex-col gap-[0.2vh]">
-          <span className="truncate text-[1.55vh] font-semibold text-white">{coll.c || t("ADMIN_GRID_BASE")}</span>
+          <span className="truncate text-[1.55vh] font-semibold text-white">{title}</span>
           <span className="text-[1.2vh] text-[#FFFFFF73]">{t("ADMIN_GRID_COUNT", on, total)}</span>
         </span>
         <div className="ml-auto">{actions}</div>
@@ -221,6 +268,26 @@ function GridTab({ tab }: { tab: TabSpec }) {
   };
 
   const slotCount = (value: string) => (catalog.slots[value] ?? []).reduce((n, c) => n + c.l.length, 0);
+  // the slot of every tile key of the gender, made once per catalog: a records change walks the records, not the tiles
+  const slotOfKey = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const s of slots) {
+      const { kind, id } = slotParts(s.value);
+      for (const coll of catalog.slots[s.value] ?? []) {
+        for (const index of coll.l) out.set(fill(grid.key, { model: grid.models[gender], kind, id, collection: coll.c, index }), s.value);
+      }
+    }
+    return out;
+  }, [slots, catalog, grid, gender]);
+  // the set tiles of every slot, shown in the slot list so a few set ones among thousands are found
+  const setCounts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const [key, record] of Object.entries(records ?? {})) {
+      const s = slotOfKey.get(key);
+      if (s !== undefined && setIn(record)) out[s] = (out[s] ?? 0) + 1;
+    }
+    return out;
+  }, [slotOfKey, setIn, records]);
 
   return (
     <div className="flex h-full min-h-0 gap-[2vh]">
@@ -241,7 +308,10 @@ function GridTab({ tab }: { tab: TabSpec }) {
               )}
             >
               <span className="truncate">{t(s.label)}</span>
-              <span className="font-mono text-[1.2vh] text-[#FFFFFF73]">{count}</span>
+              <span className="flex shrink-0 items-center gap-[0.6vh] font-mono text-[1.2vh] text-[#FFFFFF73]">
+                {!!setCounts[s.value] && <span className="text-accent">{setCounts[s.value]}</span>}
+                {count}
+              </span>
             </button>
           );
         })}
@@ -268,6 +338,14 @@ function GridTab({ tab }: { tab: TabSpec }) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            aria-pressed={onlySet}
+            onClick={() => setOnlySet((v) => !v)}
+            className={cn("h-[3.4vh] cursor-pointer rounded-[0.6vh] px-[1.2vh] text-[1.3vh] font-medium", onlySet ? "bg-accent text-accent-text" : "bg-[#FFFFFF0D] text-[#FFFFFFCC] hover:bg-[#FFFFFF1A]")}
+          >
+            {t("ADMIN_GRID_ONLY_SET")}
+          </button>
           {grid.mode === "price" && grid.price?.lists && (
             <>
               <span className="mx-[0.6vh] h-[2.4vh] w-[0.1vh] bg-[#FFFFFF1F]" />
@@ -310,11 +388,13 @@ function GridTab({ tab }: { tab: TabSpec }) {
             className="min-h-0 flex-1 pr-[0.6vh]"
             items={rows}
             estimateSize={TILE_VH + 4}
-            getItemKey={(row) => (row.type === "head" ? `h:${row.coll.c}` : row.id)}
+            getItemKey={(row) => (row.type === "all" ? "all" : row.type === "head" ? `h:${row.coll.c}` : row.id)}
             empty={<p className="py-[2vh] text-center text-[1.4vh] text-[#FFFFFF80]">{t("ADMIN_GRID_EMPTY")}</p>}
             renderItem={(row) =>
-              row.type === "head" ? (
-                header(row.coll)
+              row.type === "all" ? (
+                header(colls, t("ADMIN_GRID_ALL_COLLECTIONS"))
+              ) : row.type === "head" ? (
+                header([row.coll], row.coll.c || t("ADMIN_GRID_BASE"))
               ) : (
                 <div className="grid gap-[1vh] pb-[1vh]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                   {row.tiles.map((tile) => (
@@ -327,6 +407,7 @@ function GridTab({ tab }: { tab: TabSpec }) {
                       defaultPrice={defaultPrice}
                       priceless={priceless}
                       picked={!!grid.pick && sameCollection(pickedValue.collection, tile.collection) && pickedValue.index === tile.index}
+                      select={select || undefined}
                       onPreview={onPreview}
                       onWrite={onWrite}
                       onPick={grid.pick ? onPick : undefined}
@@ -339,12 +420,12 @@ function GridTab({ tab }: { tab: TabSpec }) {
         </div>
       </div>
       <Modal open={!!setPriceFor} onClose={() => setSetPriceFor(null)}>
-        {setPriceFor && <SetPriceBody onDone={() => setSetPriceFor(null)} onSet={(price) => writeAll(setPriceFor, () => price)} />}
+        {setPriceFor && <SetPriceBody every={setPriceFor.length > 1} onDone={() => setSetPriceFor(null)} onSet={(price) => writeAll(setPriceFor, () => price)} />}
       </Modal>
       <ConfirmDialog
         open={!!confirm}
         message={confirm?.message ?? ""}
-        confirmLabel={t("ADMIN_GRID_CLEAR_PRICES")}
+        confirmLabel={confirm?.label ?? ""}
         onConfirm={() => {
           confirm?.run();
           setConfirm(null);

@@ -139,6 +139,16 @@ export default function AdminPanel() {
     void adminApi.close();
   };
 
+  // FiveM puts the frame that takes the NUI focus on top and renumbers the others below it: another resource's page
+  // taking the focus would cover the panel, so the panel's frame goes back on top while it is on screen
+  const open = !!schema;
+  useEffect(() => {
+    if (!open || minimized) return;
+    const onBlur = () => void adminApi.raise();
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [open, minimized]);
+
   useEffect(() => {
     if (minimized) return;
     const onKey = (e: KeyboardEvent) => {

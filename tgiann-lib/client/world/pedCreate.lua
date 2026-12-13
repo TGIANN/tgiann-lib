@@ -80,7 +80,8 @@ end
 ---@return boolean
 function TgiPed:startTalk(opts)
     local data = ManagedPeds:get(self.name)
-    local ped = data and data:entity() or 0
+    if not data then return false end
+    local ped = data:entity() or 0
     if ped == 0 then return false end
     opts = opts or {}
     local player = cache.ped

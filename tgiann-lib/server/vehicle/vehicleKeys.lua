@@ -25,7 +25,8 @@ local function hotwireHasKey(src, plate)
     for _, item in pairs(tgiLib.getPlayerItems(xPlayer) or {}) do
         if item.name == "car_key" then
             local metadata = item.info or item.metadata or {}
-            if metadata.plate and tgiLib.trim(metadata.plate):upper() == plate then return true end
+            local keyPlate = metadata.plate
+            if type(keyPlate) == "string" and tgiLib.trim(keyPlate):upper() == plate then return true end
         end
     end
     return false

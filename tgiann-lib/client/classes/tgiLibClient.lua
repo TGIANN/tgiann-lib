@@ -1,0 +1,13 @@
+-- Types of the client functions the framework and inventory bridges publish as tgiLib.X (Bridge:expose), for editors:
+-- nothing here runs.
+
+---@class TgiLib
+---@field core table the framework's shared object
+---@field getCid fun(): string? character id of this client, nil before the character loaded
+---@field getCharacterName fun(): string
+---@field getMoney fun(account: string): number
+---@field Items fun(): table<string, table> every item the inventory knows, by name
+---@field getPlayerItems fun(): table every item this client's player carries
+---@field itemName fun(item: string): string label of an item
+---@field itemExists fun(item: string): boolean
+---@field item fun(item: string): table? definition (label, weight...) of an item

@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from "react";
-import { FaShirt, FaStar, FaXmark } from "../icons";
+import SelectField, { type SelectOption } from "../fields/SelectField";
+import IconButton from "../fields/IconButton";
+import { FaPlay, FaShirt, FaStar, FaXmark } from "../icons";
 import { useAdminSelector, useT, asRecord } from "../store";
 import type { GridSpec, Rec } from "../types";
 import { cn } from "../utils";
@@ -44,13 +46,16 @@ export interface TileProps {
   /** price mode, a list picked: the tile only joins / leaves the list (GridSlot.priceless) */
   priceless?: boolean;
   picked: boolean;
-  onPreview: (tile: Tile) => void;
+  /** select mode: the options and the dropdown texts, made once by the tab */
+  select?: { options: SelectOption[]; searchPlaceholder: string; moreLabel: (count: number) => string; footer?: { label: string; onClick: () => void }; play?: string };
+  /** play: the value to play on the preview ped (select mode) */
+  onPreview: (tile: Tile, play?: string) => void;
   onWrite: (tile: Tile, record: Rec | undefined, value: unknown) => void;
   onPick?: (tile: Tile) => void;
 }
 
 /** One drawable: its picture, "#index", and the control of the tab (a flag chip or a price). */
-function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, onPreview, onWrite, onPick }: TileProps) {
+function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, select, onPreview, onWrite, onPick }: TileProps) {
   const t = useT();
   const record = useAdminSelector((s) => s.admin.records[file]?.[tile.key]);
   const [broken, setBroken] = useState(false);
@@ -74,6 +79,27 @@ function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, onP
       >
         {t(active ? (grid.flag?.on ?? "ADMIN_GRID_ON") : (grid.flag?.off ?? "ADMIN_GRID_OFF"))}
       </button>
+    );
+  } else if (grid.mode === "select") {
+    const value = typeof record?.[grid.path] === "string" ? (record[grid.path] as string) : "";
+    active = value !== "";
+    const play = select?.play;
+    footer = (
+      <div className="flex w-full gap-[0.5vh]">
+        <SelectField
+          className="w-0 min-w-0 flex-1"
+          value={value}
+          options={select?.options ?? []}
+          searchPlaceholder={select?.searchPlaceholder}
+          moreLabel={select?.moreLabel}
+          footer={select?.footer}
+          onChange={(next) => {
+            onPreview(tile, play && next !== "" ? next : undefined);
+            onWrite(tile, record, next === "" ? undefined : next);
+          }}
+        />
+        {play && active && <IconButton icon={FaPlay} label={play} onClick={() => onPreview(tile, value)} />}
+      </div>
     );
   } else if (list === "") {
     const price = typeof record?.[grid.path] === "number" ? (record[grid.path] as number) : undefined;

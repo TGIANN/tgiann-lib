@@ -242,7 +242,7 @@ end
 ---@return string
 function EsxFramework:getCharacterFristname(xPlayer)
     local result = MySQL.single.await('SELECT * FROM users WHERE identifier = ?', { xPlayer.identifier })
-    return result.firstname or ""
+    return result and result.firstname or ""
 end
 
 ---Last name of the character
@@ -250,7 +250,7 @@ end
 ---@return string
 function EsxFramework:getCharacterLastname(xPlayer)
     local result = MySQL.single.await('SELECT * FROM users WHERE identifier = ?', { xPlayer.identifier })
-    return result.lastname or ""
+    return result and result.lastname or ""
 end
 
 ---Characters (online or offline) whose name contains the text, or whose identifier is the text.

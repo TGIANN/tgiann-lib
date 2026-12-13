@@ -590,4 +590,9 @@ configCore.langs.en = {
     ADMIN_GRID_HINT_DEFAULT = "A price here is what the clothe costs in every shop without a clothe list. An empty box costs the default price (${0}).",
     ADMIN_GRID_HINT_LIST = "Shops with the list {0} sell only the clothes added here, at these prices.",
     ADMIN_GRID_EMPTY = "Your game has no clothes in this slot.",
+    ADMIN_GRID_CLEAR = "Clear all",
+    ADMIN_GRID_CLEAR_CONFIRM = "Every pick of {0} is removed.",
+    ADMIN_GRID_CLEAR_ALL_CONFIRM = "Every pick of every collection in this slot is removed.",
+    ADMIN_GRID_ONLY_SET = "Only set ones",
+    ADMIN_GRID_PLAY = "Play on the ped",
 }

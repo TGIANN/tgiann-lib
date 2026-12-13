@@ -16,7 +16,7 @@ tgiLib.UI.Menu.RegisterType(MenuType, openMenu, closeMenu)
 RegisterNUICallback('menu_dialog_submit', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)
 
-	if menu.submit then
+	if menu and menu.submit then
 		if not data.value or data.value == "" then
 			return TriggerEvent("tgiLib:Notify", "Hatalı Değer", "error")
 		end
@@ -29,7 +29,7 @@ end)
 RegisterNUICallback('menu_dialog_cancel', function(id, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(id)
 
-	if menu.cancel then
+	if menu and menu.cancel then
 		menu.cancel(nil, menu)
 	end
 
@@ -38,7 +38,7 @@ end)
 
 RegisterNUICallback('menu_dialog_change', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)
-	if menu.change ~= nil then
+	if menu and menu.change then
 		menu.change(data, menu)
 	end
 

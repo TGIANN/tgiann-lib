@@ -22,6 +22,8 @@ export interface FieldCtx {
   root?: Rec;
   /** absolute path of this context inside the record ("cabins.2" = the second row of cabins, 1-based like Lua) */
   base?: string;
+  /** the record belongs to the script (file readOnlyIf): fields are shown, nothing is written */
+  readOnly?: boolean;
 }
 
 /** A path of a context as a path of the record (teleport, pick and world tools resolve it on the Lua side). */

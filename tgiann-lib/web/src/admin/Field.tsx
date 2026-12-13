@@ -56,6 +56,7 @@ import { WorldEditW } from "./widgets/WorldEditW";
 
 /** The control alone (list rows lay these out inline). */
 export const FieldControl = memo(function FieldControl({ spec, ctx }: { spec: FieldSpec; ctx: FieldCtx }) {
+  const t = useT();
   switch (spec.widget) {
     case "text":
       return <TextW spec={spec} ctx={ctx} />;
@@ -63,7 +64,7 @@ export const FieldControl = memo(function FieldControl({ spec, ctx }: { spec: Fi
       return <NumberW spec={spec} ctx={ctx} />;
     case "switch": {
       // default-on flags are stored absent while on, false while off
-      if (spec.defaultOn) return <Switch checked={ctx.get(spec.path) !== false} label={spec.label} onChange={(next) => ctx.set(spec.path, next ? undefined : false)} />;
+      if (spec.defaultOn) return <Switch checked={ctx.get(spec.path) !== false} label={spec.label && t(spec.label)} onChange={(next) => ctx.set(spec.path, next ? undefined : false)} />;
       return <ValueSwitch spec={spec} ctx={ctx} />;
     }
     case "select":

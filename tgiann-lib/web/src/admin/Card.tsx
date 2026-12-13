@@ -62,6 +62,8 @@ function Card({ spec, ctx, anchor }: { spec: CardSpec; ctx: FieldCtx; anchor?: s
   const custom = useAdminSelector((s) => s.admin.lookups.custom);
   const started = useAdminSelector((s) => (spec.ifResource ? s.admin.lookups.started[spec.ifResource] === true : true));
   const lock = spec.lock && custom[spec.lock.lookup]?.[spec.lock.key] === true ? spec.lock : null;
+  // a record the script writes itself: its values are read, nothing here changes them
+  const readOnly = !!ctx.readOnly;
   // inherit: the preset this record points at; while it exists the switch is "Override preset"
   const inherit = spec.inherit;
   const refKey = inherit ? ctx.get(inherit.keyPath) : undefined;
@@ -146,6 +148,7 @@ function Card({ spec, ctx, anchor }: { spec: CardSpec; ctx: FieldCtx; anchor?: s
             <span className="text-[1.3vh] font-medium text-[#FFFFFFB2]">{t(inherit!.label ?? "ADMIN_INHERIT_OVERRIDE")}</span>
             <Switch
               checked={own}
+              disabled={readOnly}
               label={t(inherit!.label ?? "ADMIN_INHERIT_OVERRIDE")}
               onChange={(next) => ctx.set(inherit!.section, next ? (getAt(preset, inherit!.section) ?? toggle?.default) : undefined)}
             />
@@ -154,7 +157,7 @@ function Card({ spec, ctx, anchor }: { spec: CardSpec; ctx: FieldCtx; anchor?: s
           <Switch
             checked={on}
             label={t(spec.title, ...args(spec.titleArgs))}
-            disabled={!on && !toggle.draft && defaultValue() === undefined}
+            disabled={readOnly || (!on && !toggle.draft && defaultValue() === undefined)}
             onChange={(next) => {
               if (next && toggle.draft) {
                 setDraftValue(defaultValue());
@@ -178,7 +181,7 @@ function Card({ spec, ctx, anchor }: { spec: CardSpec; ctx: FieldCtx; anchor?: s
       {presetCtx && <p className="text-[1.3vh] leading-[1.4] text-[#FFFFFF80]">{t("ADMIN_INHERIT_FROM", labelOf(inherit!.file, refKey as string))}</p>}
       {drafting && draftFields && !complete(draftValue) && <p className="text-[1.3vh] leading-[1.4] text-[#FBBF24]">{t("ADMIN_DRAFT_FIELDS")}</p>}
       {on && fields.length > 0 && (
-        <SectionBody className={presetCtx || lock ? "pointer-events-none opacity-50" : undefined}>
+        <SectionBody inert={readOnly} className={presetCtx || lock || readOnly ? "pointer-events-none opacity-50" : undefined}>
           {fields.map((f) => (
             <HoverArea key={f.path + f.widget} ctx={viewCtx} path={f.path}>
               <Field spec={f} ctx={viewCtx} />
@@ -198,7 +201,7 @@ function Card({ spec, ctx, anchor }: { spec: CardSpec; ctx: FieldCtx; anchor?: s
             {t(openAdvanced ? "ADMIN_ADVANCED_HIDE" : "ADMIN_ADVANCED_SHOW", advanced.length)}
           </button>
           {openAdvanced && (
-            <SectionBody>
+            <SectionBody inert={readOnly} className={readOnly ? "opacity-50" : undefined}>
               {advanced.map((f) => (
                 <HoverArea key={f.path + f.widget} ctx={draftCtx ?? ctx} path={f.path}>
                   <Field spec={f} ctx={draftCtx ?? ctx} />

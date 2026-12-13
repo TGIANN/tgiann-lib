@@ -219,6 +219,16 @@ RegisterNuiCallback("adminPanel:action", function(data, cb)
     cb(result)
 end)
 
+-- FiveM puts the frame that takes the NUI focus at z-index 99999 and renumbers the others by focus order: another
+-- resource's page taking the focus would cover the open panel. The panel's page asks for this when it loses the focus;
+-- the lib's frame goes back above every page. Not while a pick, world edit or action runs: the panel is hidden then and
+-- its full-screen frame on top would take the clicks of the page the script shows
+local PANEL_Z = 100000
+RegisterNuiCallback("adminPanel:raise", function(_, cb)
+    if openResource and not picking then SetNuiZindex(PANEL_Z) end
+    cb({ ok = true })
+end)
+
 AddEventHandler("onClientResourceStop", function(resource)
     if resource == cache.resource then
         if openResource then SetNuiFocus(false, false) end

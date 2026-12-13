@@ -132,7 +132,7 @@ local dimsCache = {}
 local function fmt(text, ...)
     local args = { ... }
     return (text:gsub("{(%d+)}", function(i)
-        local v = args[tonumber(i) + 1]
+        local v = args[tonumber(i) --[[@as integer]] + 1] -- `i` matched digits
         return v ~= nil and tostring(v) or ""
     end))
 end

@@ -71,6 +71,16 @@ export function sectionPatch(file: string, key: string, record: Rec | undefined,
   return { file, action: "set", key, section, value };
 }
 
+/** Whether a tile's record holds a value of the grid (the "set" count, the ring, the "only set" filter): the flag on, a
+ *  price (of the shown list), a pick. */
+export function isSet(grid: GridSpec, record: Rec | undefined, list: string, listPath: string): boolean {
+  if (!record) return false;
+  if (grid.mode === "flag") return record[grid.path] === true;
+  if (grid.mode === "select") return typeof record[grid.path] === "string" && record[grid.path] !== "";
+  if (list) return asRecord<number>(record[listPath])[list] !== undefined;
+  return typeof record[grid.path] === "number";
+}
+
 /** the lists map of a record without one list (undefined when nothing is left) */
 export function withListPrice(record: Rec | undefined, listPath: string, list: string, price: number | undefined): Rec | undefined {
   const next = { ...asRecord<number>(record?.[listPath]) };

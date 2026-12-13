@@ -24,7 +24,7 @@ tgiLib.UI                     = {
 ---@class TgiMenuHandle
 ---@field id string
 ---@field type string
----@field data { title: string, elements: table[], enabkeKeyboard?: boolean }
+---@field data { title: string, elements?: table[], inputType?: string, enabkeKeyboard?: boolean }
 ---@field submit? fun(data: table, menu: TgiMenuHandle)
 ---@field cancel? fun(data: table, menu: TgiMenuHandle)
 ---@field change? fun(data: table, menu: TgiMenuHandle)
@@ -39,7 +39,7 @@ tgiLib.UI                     = {
 ---@param type string
 ---@param namespace string usually the resource name
 ---@param name string
----@param data { title: string, elements: table[], enabkeKeyboard?: boolean } enabkeKeyboard keeps the game input
+---@param data { title: string, elements?: table[], inputType?: string, enabkeKeyboard?: boolean } enabkeKeyboard keeps the game input
 ---@param submit? fun(data: table, menu: TgiMenuHandle)
 ---@param cancel? fun(data: table, menu: TgiMenuHandle)
 ---@param change? fun(data: table, menu: TgiMenuHandle)
@@ -183,7 +183,7 @@ tgiLib.UI.Menu.RegisterType('default', openMenu, closeMenu)
 
 RegisterNUICallback('menu_submit', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)
-	if menu.submit then
+	if menu and menu.submit then
 		menu.submit({ current = data.element }, menu)
 	end
 	cb('')
@@ -191,7 +191,7 @@ end)
 
 RegisterNUICallback('menu_cancel', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)
-	if menu.cancel then
+	if menu and menu.cancel then
 		menu.cancel(data, menu)
 	end
 	cb('')
@@ -199,7 +199,7 @@ end)
 
 RegisterNUICallback('menu_change', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)
-	if menu.change then
+	if menu and menu.change then
 		menu.change({ current = data.element }, menu)
 	end
 	cb('')

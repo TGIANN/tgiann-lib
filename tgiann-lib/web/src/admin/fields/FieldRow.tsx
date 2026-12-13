@@ -44,6 +44,7 @@ function FieldRow({ label, hint, control, children, status, error, className }: 
 export default memo(FieldRow);
 
 /** Inset row list of a card: rows separated by thin lines. */
-export function SectionBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex flex-col divide-y divide-[#FFFFFF0F] rounded-[1vh] bg-[#00000033] px-[1.6vh]", className)}>{children}</div>;
+/** inert: shown but not reachable by mouse or keyboard (a read only record) */
+export function SectionBody({ children, className, inert }: { children: ReactNode; className?: string; inert?: boolean }) {
+  return <div inert={inert} className={cn("flex flex-col divide-y divide-[#FFFFFF0F] rounded-[1vh] bg-[#00000033] px-[1.6vh]", className)}>{children}</div>;
 }

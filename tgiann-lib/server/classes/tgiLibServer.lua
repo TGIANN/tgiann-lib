@@ -1,0 +1,53 @@
+-- Types of the server functions the framework and inventory bridges publish as tgiLib.X (Bridge:expose), for editors:
+-- nothing here runs. A player argument is a TgiPlayer (lib/player.lua) or the framework's player object.
+
+---@alias TgiLibPlayer TgiPlayer|table
+
+---@class TgiLib
+---@field core table the framework's shared object
+---@field getFrameworkPlayer fun(source: integer|string): table? the framework's player object on a server id
+---@field getPlayerById fun(citizenId: string): table? the framework's player object of an online character
+---@field getPlayerByIdOffline fun(citizenId: string): table?
+---@field GetPlayers fun(): table server ids of the players, as the framework gives them
+---@field GetFWPlayers fun(): table server ids of the loaded players
+---@field CreateUseableItem fun(itemName: string, cb: function)
+---@field CommandsAdd fun(command: string, desc: string, args: { name: string, help: string }[], needArgs: boolean, cb: function, perm?: string)
+---@field RegisterJobChangeHandler fun(cb: fun(citizenId: string, jobName: string, grade: number))
+---@field setJobOffline fun(citizenId: string, name: string, grade?: integer)
+---@field SearchCharacters fun(text: string, limit: integer): { citizenId: string, name: string }[]
+---@field getSource fun(player: TgiLibPlayer): integer
+---@field getCid fun(player: TgiLibPlayer): string
+---@field getMoney fun(player: TgiLibPlayer, account: string): number
+---@field addMoney fun(player: TgiLibPlayer, account: string, amount: integer, reason?: string): boolean
+---@field removeMoney fun(player: TgiLibPlayer, account: string, amount: integer, reason?: string): boolean
+---@field setMoney fun(player: TgiLibPlayer, account: string, amount: integer, reason?: string): boolean
+---@field getPlayerData fun(player: TgiLibPlayer): table
+---@field notif fun(player: TgiLibPlayer|integer, text: string, msgType?: string, time?: integer)
+---@field getJob fun(player: TgiLibPlayer): table
+---@field setJob fun(player: TgiLibPlayer, name: string, grade?: integer)
+---@field setJobDuty fun(player: TgiLibPlayer, onDuty: boolean)
+---@field getGang fun(player: TgiLibPlayer): table
+---@field getCharacterName fun(player: TgiLibPlayer): string
+---@field getCharacterCensoredName fun(player: TgiLibPlayer): string
+---@field getCharacterFristname fun(player: TgiLibPlayer): string
+---@field getCharacterLastname fun(player: TgiLibPlayer): string
+---@field getPlayerAllItems fun(player: TgiLibPlayer): table
+---@field GetJobData fun(player: TgiLibPlayer): JobData
+---@field GetGangData fun(player: TgiLibPlayer): GangData
+---@field HasJobAndGrade fun(player: TgiLibPlayer, filter: string|string[]|table<string, boolean|integer|integer[]>): boolean
+---@field HasGangAndGrade fun(player: TgiLibPlayer, filter: string|string[]|table<string, boolean|integer|integer[]>): boolean
+---@field Items fun(): table<string, table> every item the inventory knows, by name
+---@field itemName fun(item: string): string label of an item
+---@field itemExists fun(item: string): boolean
+---@field getPlayerItems fun(player: TgiLibPlayer): table
+---@field addItem fun(player: TgiLibPlayer, item: string, amount: integer, slot?: integer, metadata?: table): boolean
+---@field removeItem fun(player: TgiLibPlayer, item: string, amount: integer, slot?: integer): boolean
+---@field getItemByName fun(player: TgiLibPlayer, item: string): table first stack of the item ({ amount = 0 } when there is none)
+---@field getItemBySlot fun(player: TgiLibPlayer, slot: integer): table?
+---@field search fun(player: TgiLibPlayer, mode: "slots"|"count", item: any, metadata?: table|string|number|boolean): any
+---@field SetMetadata fun(player: TgiLibPlayer, item: string, slot: number, metadata: table): boolean
+---@field SetPlayerInventoryItems fun(player: TgiLibPlayer, itemType: string, items: table)
+---@field canCarryItems fun(player: TgiLibPlayer, items: { name: string, amount: integer, info?: table }[]): boolean
+---@field addItemToStash fun(stashName: string, item: string, amount: integer, slot?: integer, metadata?: table): boolean
+---@field removeItemFromStash fun(stashName: string, item: string, amount: integer, slot?: integer, metadata?: table): boolean
+---@field getStashItemByName fun(stashName: string, itemName: string): table first stack of the item in the stash ({ amount = 0 } when there is none)

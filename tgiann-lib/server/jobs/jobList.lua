@@ -13,7 +13,8 @@ local function gradeList(job)
             out[#out + 1] = { value = tostring(number), label = name or tostring(number) }
         end
     end
-    table.sort(out, function(a, b) return tonumber(a.value) < tonumber(b.value) end)
+    -- every value is tostring() of a number
+    table.sort(out, function(a, b) return tonumber(a.value) --[[@as number]] < tonumber(b.value) --[[@as number]] end)
     return out
 end
 

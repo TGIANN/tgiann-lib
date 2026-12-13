@@ -61,7 +61,33 @@ function AdminPanel.ReadFile(file)
     return type(records) == "table" and records or {}, tonumber(data.version) or 1
 end
 
----Settings missing from a settings file (new in an update, or no file yet) start at spec.defaults.
+---Fills the fields an object setting lacks from its default, the way the validator reads it: only the fields its
+---schema does not mark optional (an optional one may be left out on purpose), deeper only through objects; a map or a
+---list keeps what the file holds, so an entry the owner removed stays removed
+---@param spec table the object's schema node
+---@param value table
+---@param default table
+---@return boolean filled a field was added
+local function fillMissing(spec, value, default)
+    local filled = false
+    for key, fieldSpec in pairs(spec.fields or {}) do
+        local sub = default[key]
+        if sub ~= nil then
+            if value[key] == nil then
+                if not fieldSpec.optional then
+                    value[key] = sub
+                    filled = true
+                end
+            elseif fieldSpec.type == "object" and type(sub) == "table" and type(value[key]) == "table" and fillMissing(fieldSpec, value[key], sub) then
+                filled = true
+            end
+        end
+    end
+    return filled
+end
+
+---Settings missing from a settings file (no file yet, a section or a field new in an update) start at spec.defaults:
+---the validator requires every field a section's schema does not mark optional.
 ---@param file string
 ---@param records table<string, table>
 ---@return table<string, table> records
@@ -72,8 +98,12 @@ function AdminPanel.WithDefaults(file, records)
     local main = type(records.main) == "table" and records.main or {}
     local filled = records.main == nil
     for section, value in pairs(spec.defaults or {}) do
+        local sectionSpec = spec.sections[section]
         if main[section] == nil then
             main[section] = value
+            filled = true
+        elseif sectionSpec and sectionSpec.type == "object" and type(value) == "table" and type(main[section]) == "table"
+            and fillMissing(sectionSpec, main[section], value) then
             filled = true
         end
     end

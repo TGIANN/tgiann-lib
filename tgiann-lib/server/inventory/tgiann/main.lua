@@ -9,7 +9,7 @@ local tgiannInventory = exports[inventoryName]
 ---@type table<string, true>? lowercase names the inventory knows; read once, kept by its own itemList event
 local knownNames
 
----@param list table? the inventory's item list by name
+---@param list table the inventory's item list by name
 local function setKnownNames(list)
     local names = {}
     for name in pairs(list) do names[name] = true end

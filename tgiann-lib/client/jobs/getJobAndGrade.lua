@@ -3,11 +3,14 @@
 tgiLib.GetJobData = function()
     if config.framework == "aicore" then
         if not PlayerData then PlayerData = GetPlayerData() end
-        return AiCoreClient.JobData() or { name = "unknown", label = "Unknown", grade = 0, gradeLabel = "Unknown", onDuty = false }
+        return AiCoreClient.JobData() or { name = "unknown", label = "Unknown", grade = 0, gradeLabel = "Unknown", onDuty = false, isBoss = false }
     end
 
     local playerJobData = PlayerData?.job
-    if not playerJobData then PlayerData = GetPlayerData() end
+    if not playerJobData then
+        PlayerData = GetPlayerData()
+        playerJobData = PlayerData?.job
+    end
     if not playerJobData then
         return {
             name = "unknown",
@@ -15,6 +18,7 @@ tgiLib.GetJobData = function()
             grade = 0,
             gradeLabel = "Unknown",
             onDuty = false,
+            isBoss = false,
         }
     end
 

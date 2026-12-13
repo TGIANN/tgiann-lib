@@ -268,5 +268,5 @@ export {
   FaArrowLeft, FaChevronDown, FaChevronRight, FaCompress, FaCrosshairs, FaExpand, FaEye, FaEyeSlash, FaMagnifyingGlass, FaMapLocationDot, FaMinus,
   FaPersonWalkingArrowRight, FaPlus, FaTrash, FaXmark, FaCube, FaUpDownLeftRight, FaImage, FaFileImport, FaCheck, FaArrowsRotate, FaForward, FaListCheck, FaFileExport, FaCopy,
   FaArrowUpRightFromSquare, FaPalette, FaPen, FaArrowDown, FaLock, FaClone, FaGear, FaPaste, FaRightLeft, FaCircleInfo, FaGripVertical, FaArrowRight,
-  FaShirt, FaStar, FaRotateLeft, FaRotateRight, FaArrowUp, FaPerson, FaMagnifyingGlassPlus, FaMagnifyingGlassMinus,
+  FaShirt, FaStar, FaRotateLeft, FaRotateRight, FaArrowUp, FaPerson, FaMagnifyingGlassPlus, FaMagnifyingGlassMinus, FaPlay,
 };

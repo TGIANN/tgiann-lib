@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adminApi } from "./api";
 import { FaFileExport, FaFileImport, FaLock, FaPen, FaPersonWalkingArrowRight, FaTrash, iconOf } from "./icons";
 import { clearFocus, setGroup, statusKey, useAdminDispatch, useAdminSelector, useT } from "./store";
@@ -55,7 +55,11 @@ function Editor({ tab, recordKey, record, settings, group }: { tab: TabSpec; rec
   const t = useT();
   const { labelOf, text } = useText();
   const { send } = usePatch();
-  const ctx = useRecordCtx(tab.file, recordKey, record);
+  // a record the script writes itself (file readOnlyIf) is shown, not edited
+  const readOnlyIf = useAdminSelector((s) => s.admin.schema?.files[tab.file]?.readOnlyIf);
+  const readOnly = !settings && !!readOnlyIf && matches(readOnlyIf, record);
+  const recordCtx = useRecordCtx(tab.file, recordKey, record);
+  const ctx = useMemo(() => (readOnly ? { ...recordCtx, readOnly, set: () => undefined } : recordCtx), [recordCtx, readOnly]);
   const recordsGroup = groupOf(tab, useAdminSelector((s) => s.admin.group[tab.id]));
   const [dialog, setDialog] = useState<Dialog>(null);
   const [detail, setDetail] = useState<DetailTarget | null>(null);
@@ -100,12 +104,12 @@ function Editor({ tab, recordKey, record, settings, group }: { tab: TabSpec; rec
     }, 80);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when a link asks
   }, [focus]);
-  const canImport = !!tab.import && (settings || tab.importInto);
+  // a record the script keeps (another resource's data, or one it writes itself) is not deleted or renamed here
+  const locked = readOnly || (!settings && !!tab.lockIf && matches(tab.lockIf, record));
+  const canImport = !!tab.import && (settings || (tab.importInto && !readOnly));
   // a page card alone in view (the script's own tool) fills the tab, no card frame around it
   const fillCard = !detail && cards.length === 1 && cards[0].fill ? cards[0] : null;
   const fillField = fillCard?.fields.find((f) => f.widget === "embed");
-  // a record the script keeps (another resource's data) is not deleted or renamed here
-  const locked = !settings && !!tab.lockIf && matches(tab.lockIf, record);
 
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -35,7 +35,7 @@ local function businessName(panel)
     return panel.tgiannShopData and panel.tgiannShopData.name or panel.keyName
 end
 
----@param src integer
+---@param src? number the player, nil when a script or the server did it
 ---@param webhook string
 ---@param msg string
 local function log(src, webhook, msg)
@@ -337,6 +337,7 @@ function PlayerOwnable:PayRent(src)
         return false
     end
     local xPlayer = tgiLib.getFrameworkPlayer(src)
+    if not xPlayer then return false end
     local moneyType = self.priceType or 'bank'
     if tgiLib.removeMoney(xPlayer, moneyType, self.rentMoney) then
         -- paid early: the new period starts at the end of the current one, the days left are kept
@@ -893,10 +894,10 @@ function ControlPanelAddMoney(keyName, money)
     -- an unbought business drops the money: say so, the caller may give it back
     if not Panel.isBought then return false end
     -- a NaN / inf amount would turn the balance into NaN, after which every balance check passes
-    money = tonumber(money)
-    if not money or money ~= money or money == math.huge or money == -math.huge then return false end
+    local amount = tonumber(money)
+    if not amount or amount ~= amount or amount == math.huge or amount == -math.huge then return false end
     -- whole amounts only: the database adds each amount to an int column, fractions would drift from memory
-    money = math.floor(money)
+    money = math.floor(amount)
     if money == 0 then return true end
     if not TriggerOwnableHooks("businessAddMoney", {
             keyName = keyName,
@@ -1551,7 +1552,7 @@ Export('GetControlPanelMembers', function(keyName)
     if override.active then
         local players = GetPlayers()
         for i = 1, #players do
-            local xPlayer = tgiLib.getFrameworkPlayer(tonumber(players[i]))
+            local xPlayer = tgiLib.getFrameworkPlayer(tonumber(players[i]) --[[@as integer]]) -- GetPlayers gives numeric ids
             local cid = xPlayer and tgiLib.getCid(xPlayer)
             local entry = cid and override.server.getPlayerControlPanelKeyNames(cid, true)[keyName]
             if entry then members[tostring(cid)] = entry.owner == true end

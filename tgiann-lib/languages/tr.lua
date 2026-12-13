@@ -590,4 +590,9 @@ configCore.langs.tr = {
     ADMIN_GRID_HINT_DEFAULT = "Buradaki fiyat, kıyafet listesi olmayan her mağazadaki fiyattır. Boş kutu varsayılan fiyattan (${0}) satılır.",
     ADMIN_GRID_HINT_LIST = "{0} listesini kullanan mağazalar yalnızca buraya eklenen kıyafetleri bu fiyatlardan satar.",
     ADMIN_GRID_EMPTY = "Oyununda bu bölümde kıyafet yok.",
+    ADMIN_GRID_CLEAR = "Hepsini sil",
+    ADMIN_GRID_CLEAR_CONFIRM = "{0} koleksiyonundaki bütün seçimler silinir.",
+    ADMIN_GRID_CLEAR_ALL_CONFIRM = "Bu bölümdeki bütün koleksiyonların seçimleri silinir.",
+    ADMIN_GRID_ONLY_SET = "Yalnızca ayarlılar",
+    ADMIN_GRID_PLAY = "Ped'de oynat",
 }

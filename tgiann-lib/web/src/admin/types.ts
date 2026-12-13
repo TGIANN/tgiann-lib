@@ -33,6 +33,9 @@ export interface FileSpec {
   labelItem?: string;
   sections: Record<string, DataSpec>;
   usedBy?: { file: string; path: string; err?: string }[];
+  /** records matching this belong to the script: shown read only (the tab's lockText says why), the server refuses
+   *  every patch to them */
+  readOnlyIf?: ShowIf;
 }
 
 export interface Option {
@@ -386,14 +389,19 @@ export interface GridSpec {
   key: string;
   models: { male: string; female: string };
   slots: GridSlot[];
-  /** flag: a switch per tile (bool section at path); price: a price per tile (number section at path) */
-  mode: "flag" | "price";
+  /** flag: a switch per tile (bool section at path); price: a price per tile (number section at path); select: a pick
+   *  per tile from `select.source` (string section at path, e.g. an animation per clothe) */
+  mode: "flag" | "price" | "select";
   path: string;
   /** flag mode chip texts (language keys): on = marked, off = not marked; bulk = header buttons */
   flag?: { on: string; off: string; bulkOn: string; bulkOff: string };
   /** price mode: default = the settings value an empty tile costs; lists = a records file of price lists, each list a
    *  key of the map section listPath (a source picker: default prices or one list) */
   price?: { default?: string; lists?: string; listPath?: string };
+  /** select mode: the options (a select source, "records:<file>"), the empty option's language key and a link to the tab
+   *  where the options are made */
+  /** play: a set tile gets a play button, and picking a value plays it too (the preview action gets values.play) */
+  select?: { source: string; none: string; manage?: { tab: string; label: string }; play?: boolean };
   /** settings file of the tab cards (shown above the grid), activeIf and pick */
   settings?: string;
   /** a bool path of the settings record: while it is off the grid is dimmed */

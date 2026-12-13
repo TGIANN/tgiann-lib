@@ -8,6 +8,8 @@ tgiLib.IsTargetDead = function(playerId)
     if config.framework == "aicore" then return AiLib.medical.isDead(playerId) == true end
     if config.framework == "esx" then return Player(playerId).state.isDead end
     local Player = tgiLib.getFrameworkPlayer(playerId)
+    -- not loaded yet (character selection)
+    if not Player then return false end
     return Player.PlayerData.metadata.isdead or Player.isDead
 end
 

@@ -27,6 +27,8 @@ function call<T = CallResult>(action: string, data?: unknown, mock?: T, to?: str
 
 export const adminApi = {
   close: () => fetchNui<CallResult>("adminPanel:close", undefined, { mockData: { ok: true } }),
+  /** the panel's frame goes back above the other resources' pages */
+  raise: () => fetchNui<CallResult>("adminPanel:raise", undefined, { mockData: { ok: true } }),
   patch: (patch: Patch) => call("patch", patch),
   /** many patches of one file as one write (one save, one broadcast on the server) */
   patches: (file: string, patches: Patch[]) => call("patches", { file, patches }),

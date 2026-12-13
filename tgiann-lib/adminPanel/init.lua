@@ -34,6 +34,7 @@ local MODULES = {
         "client/tools/attach.lua",
         "client/tools/outfit.lua",
         "client/tools/scene.lua",
+        "client/tools/clotheGrid.lua",
         "client/sync.lua",
         "client/actions.lua",
     },
