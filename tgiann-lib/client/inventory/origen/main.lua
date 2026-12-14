@@ -58,8 +58,7 @@ OnPlayerLoaded(function()
 end)
 
 if config.framework == "qb" then
-    RegisterNetEvent("QBCore:Player:SetPlayerData")
-    AddEventHandler("QBCore:Player:SetPlayerData", function()
+    AddEventHandler("tgiLib:Client:SetPlayerData", function()
         pushInventory()
     end)
 else

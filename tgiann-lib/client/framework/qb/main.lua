@@ -51,13 +51,33 @@ function QbFramework:getCid()
     return PlayerData and PlayerData.citizenid
 end
 
+-- the balances last reported, kept here: PlayerData is replaced whenever a script calls the getPlayerData export
+---@type table<string, number>?
+local balances = nil
+
+---Sends tgiLib:Client:OnMoneyChange for every account whose balance differs from the last one reported; the first
+---table after a load is only remembered
+---@param money table<string, number>?
+local function moneyChanged(money)
+    if type(money) ~= "table" then return end
+    local old = balances
+    balances = {}
+    for account, amount in pairs(money) do
+        balances[account] = amount
+        if old and old[account] ~= amount then TriggerEvent("tgiLib:Client:OnMoneyChange", account, amount) end
+    end
+end
+
 RegisterNetEvent('QBCore:Client:OnPlayerLoaded')
 AddEventHandler('QBCore:Client:OnPlayerLoaded', function()
     PlayerData = myFramework.Functions.GetPlayerData()
+    balances = nil
+    moneyChanged(PlayerData and PlayerData.money)
     TriggerEvent("tgiLib:Client:OnPlayerLoaded", PlayerData)
 end)
 RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
     PlayerData = nil
+    balances = nil
     TriggerEvent("tgiLib:Client:OnPlayerLogout")
 end)
 RegisterNetEvent('QBCore:Client:OnJobUpdate')
@@ -67,14 +87,23 @@ AddEventHandler('QBCore:Client:OnJobUpdate', function(job)
 end)
 RegisterNetEvent('QBCore:Player:SetPlayerData')
 AddEventHandler('QBCore:Player:SetPlayerData', function(newPlayerData)
-    local oldMoney = PlayerData and PlayerData.money
     PlayerData = newPlayerData
     TriggerEvent("tgiLib:Client:SetPlayerData", PlayerData)
-    if not oldMoney or not newPlayerData.money then return end
-    for account, amount in pairs(newPlayerData.money) do
-        if oldMoney[account] ~= amount then TriggerEvent("tgiLib:Client:OnMoneyChange", account, amount) end
-    end
+    moneyChanged(newPlayerData.money)
 end)
+-- QBCore 1.3 sends one changed key (money, metadata, job, gang) this way and no SetPlayerData; "all" comes back as
+-- QBCore:Player:SetPlayerData above, a job change also as QBCore:Client:OnJobUpdate. Kora sends the full
+-- QBCore:Player:SetPlayerData on every change as well, so it is not heard twice there
+if not config.kora then
+    RegisterNetEvent('QBCore:Client:OnPlayerUpdated')
+    AddEventHandler('QBCore:Client:OnPlayerUpdated', function(key, value)
+        if key == "all" then return end
+        if key == "money" then moneyChanged(value) end
+        if not PlayerData then return end
+        PlayerData[key] = value
+        TriggerEvent("tgiLib:Client:SetPlayerData", PlayerData)
+    end)
+end
 
 --Dead Event
 AddEventHandler('tgiann:playerdead', function(dead)
@@ -91,6 +120,14 @@ end)
 function QbFramework:getMoney(account)
     local money = myFramework.Functions.GetPlayerData().money
     return money and money[account] or 0
+end
+
+-- tgiann-lib restarted while the character is loaded
+---@type table?
+local loadedData = myFramework.Functions.GetPlayerData()
+if LocalPlayer.state.isLoggedIn and loadedData then
+    PlayerData = loadedData
+    moneyChanged(loadedData.money)
 end
 
 QbFramework:new(frameworkObject):expose()

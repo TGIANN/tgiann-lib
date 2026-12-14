@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `tgiann_lib_lang` (
 CREATE TABLE IF NOT EXISTS `tgiann_lib_player_ownable` (
   `keyName` varchar(255) DEFAULT NULL,
   `owner` varchar(255) DEFAULT NULL,
-  `money` int(11) DEFAULT NULL,
+  `money` bigint(20) DEFAULT NULL,
   `rentTime` int(11) DEFAULT NULL,
   `rentMultiplier` float DEFAULT 1,
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `tgiann_lib_player_ownable_purchases` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `citizenId` varchar(255) DEFAULT NULL,
   `keyName` varchar(255) DEFAULT NULL,
-  `price` int(11) DEFAULT 0,
+  `price` bigint(20) DEFAULT 0,
   `priceType` varchar(50) DEFAULT 'bank',
   `purchasedAt` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`)

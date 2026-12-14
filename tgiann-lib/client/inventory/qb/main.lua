@@ -44,10 +44,9 @@ function QbInventory:item(item)
     return itemData
 end
 
--- item hooks: qb keeps PlayerData.items in sync on every change (qs-inventory on qb included),
--- the snapshot diff turns it into per item add/remove events
-RegisterNetEvent("QBCore:Player:SetPlayerData")
-AddEventHandler("QBCore:Player:SetPlayerData", function(playerData)
+-- item hooks: qb keeps PlayerData.items in sync on every change (qs-inventory on qb included), tgiann-lib's framework
+-- file reports it on every QBCore version; the snapshot diff turns it into per item add/remove events
+AddEventHandler("tgiLib:Client:SetPlayerData", function(playerData)
     tgiLib.itemHooks.diffSnapshot(playerData and playerData.items)
 end)
 
