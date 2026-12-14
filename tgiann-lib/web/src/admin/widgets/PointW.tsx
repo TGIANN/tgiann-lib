@@ -17,6 +17,9 @@ export function pointText(p: Point, heading: boolean) {
   return heading && typeof p.w === "number" ? `${xyz} · ${Math.round(p.w)}°` : xyz;
 }
 
+/** A model name read from the record for the pick ghost, undefined when none is set. */
+export const propOf = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
+
 /** One world point as text with Place (the script's world tool, else the freecam pick) and Teleport; never typed in. */
 export function PointW({ spec, ctx }: { spec: Extract<FieldSpec, { widget: "point" }>; ctx: FieldCtx }) {
   const t = useT();
@@ -28,11 +31,13 @@ export function PointW({ spec, ctx }: { spec: Extract<FieldSpec, { widget: "poin
   const marker = spec.marker && !spec.tool ? readMarker(ctx.get(spec.marker)) : undefined;
   // the ped that stands here (model + idle): the pick ghost is that ped doing its scenario / animation
   const ped = spec.ped && !spec.tool ? (ctx.get(spec.ped) as unknown) : undefined;
+  // the prop that stands here: the pick ghost is that model
+  const prop = spec.prop && !spec.tool ? propOf(ctx.get(spec.prop)) : undefined;
   const place = async () => {
     setBusy(true);
     const res = spec.tool
       ? ((await adminApi.worldEdit({ file: ctx.file, key: ctx.key, path, tool: spec.tool, value: v })) as Point | null)
-      : await adminApi.pick({ file: ctx.file, key: ctx.key, path, mode, value: v, marker, ped, player: spec.player && !spec.tool ? true : undefined });
+      : await adminApi.pick({ file: ctx.file, key: ctx.key, path, mode, value: v, marker, ped, prop, player: spec.player && !spec.tool ? true : undefined });
     setBusy(false);
     if (!res) return;
     const p = { ...res, x: round(res.x, 2), y: round(res.y, 2), z: round(res.z, 2) };

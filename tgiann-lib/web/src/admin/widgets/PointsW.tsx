@@ -10,7 +10,7 @@ import { FaCrosshairs, FaPersonWalkingArrowRight, FaPlus, FaTrash, iconOf } from
 import { pushToast, useAdminDispatch, useAdminSelector, useT } from "../store";
 import { type FieldSpec, type Rec } from "../types";
 import { getAt, round, setAt } from "../utils";
-import { pointText } from "./PointW";
+import { pointText, propOf } from "./PointW";
 
 type Point = { x: number; y: number; z: number; w?: number };
 type Spec = Extract<FieldSpec, { widget: "points" }>;
@@ -56,12 +56,21 @@ export function PointsW({ spec, ctx, compact }: { spec: Spec; ctx: FieldCtx; com
   };
   const setList = (next: unknown[]) => ctx.set(spec.path, next);
 
+  const pickPoint = async (current: unknown): Promise<Point | null> => {
+    const res = await adminApi.pick({ file: ctx.file, key: ctx.key, path: abs, mode: heading ? "point4" : "point", value: current, prop: spec.prop ? propOf(ctx.get(spec.prop)) : undefined });
+    return res ? { x: res.x, y: res.y, z: res.z, w: heading ? res.w : undefined } : null;
+  };
+
   const place = async (i: number | null) => {
     setBusy(true);
-    const value = await adminApi.worldEdit({ file: ctx.file, key: ctx.key, path: abs, tool: spec.tool, value: i === null ? undefined : list[i], last: i === null ? readLast(lastKey) : undefined });
+    const current = i === null ? undefined : obj ? (list[i] as Rec | undefined)?.[obj.coord] : list[i];
+    // without a tool the freecam pick places it, showing the record's prop when one is set
+    const value = spec.tool
+      ? await adminApi.worldEdit({ file: ctx.file, key: ctx.key, path: abs, tool: spec.tool, value: i === null ? undefined : list[i], last: i === null ? readLast(lastKey) : undefined })
+      : await pickPoint(current);
     setBusy(false);
     if (!value) return;
-    writeLast(lastKey, value);
+    if (spec.tool) writeLast(lastKey, value);
     let next: unknown;
     if (!obj) next = r(value as Point);
     else {

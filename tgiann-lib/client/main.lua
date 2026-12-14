@@ -8,6 +8,11 @@ function SendUiMessage(action, data)
     })
 end
 
+-- Accent color of tgiann UIs: the hud's once a hud sent it, else config.defaultColor. Other resources read it through
+-- @tgiann-lib/lib/accent.lua (GetAccentColor + the local tgiann-lib:client:accentColor event)
+---@type TgiAccentColor|nil
+local hudAccentColor = nil
+
 ---Sends the UI its settings and the player's language
 local function firstLoginData()
     local playerLang = lib.callback.await("tgiann-lib:getLang", false)
@@ -18,7 +23,7 @@ local function firstLoginData()
             locale = config.locale,
             darkMode = config.darkMode == true,
         },
-        defaultColor = config.defaultColor,
+        defaultColor = hudAccentColor or config.defaultColor,
     })
 
     ChangeLanguage(playerLang)
@@ -77,11 +82,6 @@ elseif config.wasabi_ambulance then
     end)
 end
 
--- Accent color of tgiann UIs: the hud's once a hud sent it, else config.defaultColor. Other resources read it through
--- @tgiann-lib/lib/accent.lua (GetAccentColor + the local tgiann-lib:client:accentColor event)
----@type TgiAccentColor|nil
-local hudAccentColor = nil
-
 ---@param color any
 ---@return boolean
 local function isAccentColor(color)
@@ -96,8 +96,24 @@ AddEventHandler("tgiann-lumihud:setLumiHudColor", function(color)
     TriggerEvent("tgiann-lib:client:accentColor", color)
 end)
 
+-- the hud sends its color when it starts or the player changes it: a lib (re)started after the hud asks for it
+if HasExport("tgiann-lumihud", "GetHudColor") then
+    local color = exports["tgiann-lumihud"]:GetHudColor()
+    if isAccentColor(color) then hudAccentColor = color end
+end
+
+-- a stopped hud has no color: UIs that start afterwards use their own again
+AddEventHandler("onClientResourceStop", function(resourceName)
+    if resourceName == "tgiann-lumihud" then hudAccentColor = nil end
+end)
+
 Export("GetAccentColor", function()
     return hudAccentColor or config.defaultColor
+end)
+
+-- the hud's color only, nil while no hud sent one (a UI with its own color choice keeps it then)
+Export("GetHudAccentColor", function()
+    return hudAccentColor
 end)
 
 RegisterNuiCallback("uiReady", function(_, cb)

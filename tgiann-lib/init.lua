@@ -52,6 +52,8 @@ local modules = {
         { "client/jobs/hasGangAndGrade.lua", ox = true },
         { "client/vehicle/deleteVehicle.lua" },
         { "client/world/deleteObject.lua" },
+        { "client/world/createBlip.lua" },
+        { "client/network/awaitServerAnswer.lua" },
         { "client/player/isTargetDead.lua", ox = true },
         { "client/world/createSyncScene.lua", ox = true },
         { "client/world/scenarioProps.lua", ox = true },

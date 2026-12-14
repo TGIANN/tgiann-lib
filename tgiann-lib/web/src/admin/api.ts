@@ -63,7 +63,7 @@ export const adminApi = {
   check: (kind: string, value: string) => fetchNui<CallResult>("adminPanel:check", { kind, value }, { mockData: { ok: !value.includes("yok") }, mockDelay: 50 }),
   /** Freecam placement. null = cancelled or unavailable. */
   /** marker: the point's ground marker, drawn live; the answer then carries its size */
-  pick: async (data: { file: string; key?: string; path: string; mode: string; value?: unknown; record?: unknown; marker?: unknown; ped?: unknown; player?: boolean }) => {
+  pick: async (data: { file: string; key?: string; path: string; mode: string; value?: unknown; record?: unknown; marker?: unknown; ped?: unknown; player?: boolean; prop?: string }) => {
     const res = await fetchNui<CallResult & { value?: { x: number; y: number; z: number; w?: number; size?: number } }>("adminPanel:pick", data, { mockData: { ok: false } });
     return res?.ok && res.value ? res.value : null;
   },

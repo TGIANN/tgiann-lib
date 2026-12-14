@@ -203,14 +203,16 @@ export type FieldSpec =
   | (FieldBase & { widget: "marker" })
   /** object: rows are objects whose point is row[coord] (inline fields and script actions per row, newRow starts a new one);
    *  heading false hides the w part (vec3 lists); clear: a "Clear all" button */
-  | (FieldBase & { widget: "points"; tool: string; max?: number; heading?: boolean; clear?: boolean; object?: { coord: string; fields?: FieldSpec[]; actions?: { action: string; label: string; icon?: string; hide?: boolean }[]; newRow?: Rec } })
+  /** points without a tool are placed with the freecam pick; prop: path of the model name (on the record) the pick
+   *  ghost shows, so the admin places the very prop that will stand there */
+  | (FieldBase & { widget: "points"; tool?: string; prop?: string; max?: number; heading?: boolean; clear?: boolean; object?: { coord: string; fields?: FieldSpec[]; actions?: { action: string; label: string; icon?: string; hide?: boolean }[]; newRow?: Rec } })
   /** one world point shown as text with Place (tool = the script's world editor, else the freecam pick) and Teleport */
   /** marker: path of the point's ground marker (a `marker` object beside the point, same parent): Place draws it live,
    *  R / F set its height (kept in the point z), the mouse wheel its size (saved with the point in one write) */
   /** ped: path of the ped object the point stands at ({ model, idle }, AdminPanel.Ped): Place shows that ped with its
    *  scenario / animation as the ghost, one metre above the stored ground point */
   /** player: a place the player is put (spawn, fitting room): Place shows the admin's own character as the ghost */
-  | (FieldBase & { widget: "point"; mode?: "point" | "point4"; tool?: string; marker?: string; ped?: string; player?: boolean })
+  | (FieldBase & { widget: "point"; mode?: "point" | "point4"; tool?: string; marker?: string; ped?: string; player?: boolean; prop?: string })
   /** number: the value is also typed next to the button (a distance set with a ring); clear: a bin button removes the value */
   | (FieldBase & { widget: "worldEdit"; tool: string; button: string; number?: { min?: number; max?: number; step?: number; decimals?: number; unit?: string }; clear?: boolean })
   /** a colour stored as { r, g, b } (0-255), picked on a square + hue bar or typed as hex; alpha adds an opacity (a, 0-255) */

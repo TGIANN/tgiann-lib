@@ -6,6 +6,9 @@
 --     TgiAccent.Get()            -> { background = "#36ff9f", color = "#000000" }
 --     TgiAccent.OnChange(fn)     -> runs fn(color) now and on every change, e.g.
 --         TgiAccent.OnChange(function(color) sendNui("setLumiHudColor", color) end)
+--     TgiAccent.Hud()            -> the hud's color, nil while no hud sent one
+--     TgiAccent.OnHud(fn)        -> runs fn(color) now when a hud sent one, then on every hud change: for a UI that
+--                                   lets the player pick a color and gives that choice up only to a hud
 -- Send TgiAccent.Get() with the NUI's first data too: a message sent before the NUI loaded is lost.
 
 ---@class TgiAccentColor
@@ -26,6 +29,18 @@ end
 function TgiAccent.OnChange(fn)
     listeners[#listeners + 1] = fn
     fn(TgiAccent.Get())
+end
+
+---@return TgiAccentColor|nil
+function TgiAccent.Hud()
+    return exports["tgiann-lib"]:GetHudAccentColor()
+end
+
+---@param fn fun(color: TgiAccentColor)
+function TgiAccent.OnHud(fn)
+    listeners[#listeners + 1] = fn
+    local color = TgiAccent.Hud()
+    if color then fn(color) end
 end
 
 AddEventHandler("tgiann-lib:client:accentColor", function(color)

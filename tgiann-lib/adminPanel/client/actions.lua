@@ -198,6 +198,8 @@ ACTIONS.pick = function(data)
     if not marker and type(data.ped) == "table" and type(data.ped.model) == "string" then preview = AdminPanel.Ped.Preview(data.ped) end
     -- point `player`: a place the player is put (a spawn, a fitting room): the ghost is the admin's own character
     if not marker and data.player == true then preview = { clonePlayer = true, offset = { x = 0.0, y = 0.0, z = 1.0 } } end
+    -- point `prop`: the ghost is the prop that will stand there (a bench, a table)
+    if not marker and type(data.prop) == "string" and data.prop ~= "" then preview = { prop = data.prop } end
     local ok, result, size = pcall(function()
         return exports["tgiann-lib"]:StartZoneCreator({ mode = data.mode or "point4", value = value, preview = preview, keyHelp = marker and markerKeyHelp or keyHelp })
     end)

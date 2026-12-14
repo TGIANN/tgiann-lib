@@ -81,6 +81,54 @@ function Tools.DressOutfit(ped, one)
     end
 end
 
+---A global drawable / prop number saved by an older version, as collection + local index. Only a ped of the gender the
+---number was saved for reads it right (Tools.WithFreemodePeds).
+---@param ped integer
+---@param id integer component or prop id
+---@param number any the global number; not an integer or out of the ped's range gives nil
+---@param isProp? boolean
+---@return { collection: string, index: integer }|nil collection "base" for the game's own clothes
+function Tools.PartFromDrawable(ped, id, number, isProp)
+    if math.type(number) ~= "integer" or number < 0 then return nil end
+    local count = isProp and GetNumberOfPedPropDrawableVariations(ped, id) or GetNumberOfPedDrawableVariations(ped, id)
+    if number >= count then return nil end
+    local collection, index
+    if isProp then
+        collection, index = GetPedCollectionNameFromProp(ped, id, number), GetPedCollectionLocalIndexFromProp(ped, id, number)
+    else
+        collection, index = GetPedCollectionNameFromDrawable(ped, id, number), GetPedCollectionLocalIndexFromDrawable(ped, id, number)
+    end
+    if index < 0 then return nil end
+    return { collection = collectionName(collection), index = index }
+end
+
+---Runs fn(gender, ped) on a hidden male and a hidden female freemode ped under the admin, then deletes both, also when
+---fn fails. For reading looks an older version saved as global numbers (Tools.PartFromDrawable).
+---@param fn fun(gender: "male"|"female", ped: integer)
+---@return boolean done false when a ped could not be made: a missing ped reads every look as "does not exist", so the
+---caller sends nothing then
+function Tools.WithFreemodePeds(fn)
+    local peds = {}
+    local ok, result = pcall(function()
+        local coords = GetEntityCoords(cache.ped)
+        for gender, model in pairs(GENDER_MODEL) do
+            lib.requestModel(model)
+            local ped = CreatePed(4, model, coords.x, coords.y, coords.z - 50.0, 0.0, false, false)
+            SetModelAsNoLongerNeeded(model)
+            if not DoesEntityExist(ped) then return false end
+            peds[#peds + 1] = ped
+            SetEntityVisible(ped, false, false)
+            FreezeEntityPosition(ped, true)
+            SetEntityInvincible(ped, true)
+            fn(gender, ped)
+        end
+        return true
+    end)
+    for i = 1, #peds do DeleteEntity(peds[i]) end
+    if not ok then error(result, 2) end
+    return result
+end
+
 ---@param one any
 ---@return boolean
 local function hasParts(one)
