@@ -13,7 +13,7 @@ export default defineConfig({
   base: "./",
   build: {
     emptyOutDir: true,
-    outDir: "../ui/build",
+    outDir: "../build",
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
