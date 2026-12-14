@@ -74,10 +74,10 @@ with it.
 
 ## Building the UI
 
-The NUI source is in `tgiann-lib/web` (React 19, Vite, Tailwind v4).
+The NUI source is in `tgiann-lib/ui/project` (React 19, Vite, Tailwind v4).
 
 ```sh
-cd tgiann-lib/web
+cd tgiann-lib/ui/project
 bun install
 bun run build   # writes tgiann-lib/ui/build
 ```

@@ -5,7 +5,7 @@ Thanks for helping. Issues and pull requests are welcome.
 ## Before you open a pull request
 
 - Keep the change in the style of the file you touch, and keep it to one topic.
-- UI changes go in `tgiann-lib/web/src`; run `bun run build` in `tgiann-lib/web` and commit the new `tgiann-lib/ui/build` with them.
+- UI changes go in `tgiann-lib/ui/project/src`; run `bun run build` in `tgiann-lib/ui/project` and commit the new `tgiann-lib/ui/build` with them.
 - Do not change the `version` in `fxmanifest.lua`: versions are set when a release is made.
 - Never commit keys, webhooks or server-specific settings.
 
