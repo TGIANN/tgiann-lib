@@ -422,7 +422,7 @@ local function parseCreateTableStatement(statement)
 
     ---@param part string
     local function addColumn(part)
-        local trimmed = part:match("^%s*(.-)%s*$")
+        local trimmed = tgiLib.trim(part)
         if trimmed ~= "" then columns[#columns + 1] = trimmed end
     end
 
@@ -488,7 +488,7 @@ function CreateDatabaseTable(fileLocation)
         -- a comment at the end of a line (`-- note`, `# note`) is no sql; a "--" or "#" inside quotes is text
         local masked = maskQuoted(rawLine)
         local commentAt = masked:find("%-%-%s") or masked:find("%-%-$") or masked:find("#")
-        local line = (commentAt and rawLine:sub(1, commentAt - 1) or rawLine):match("^%s*(.-)%s*$") -- trim
+        local line = tgiLib.trim(commentAt and rawLine:sub(1, commentAt - 1) or rawLine)
         if line ~= "" and not line:match("^%-%-") and not line:match("^/%*") then
             statementLines[#statementLines + 1] = line
             if line:match(";%s*$") then
