@@ -1452,7 +1452,7 @@ function Tools.SceneEditor(options)
             end
             local x, y = cursor()
             local looking = IsDisabledControlPressed(0, KEY.LOOK)
-            local ctrl = IsDisabledControlPressed(0, KEY.CTRL)
+            local ctrl = IsDisabledControlPressed(0, KEY.CTRL) == 1
             syncGizmo(press ~= nil)
             local moved = followGizmo()
 
