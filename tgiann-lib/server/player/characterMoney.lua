@@ -118,6 +118,7 @@ end
 ---@param reason? string
 ---@return number|false balance
 function tgiLib.AddMoneyByCid(citizenId, account, amount, reason)
+    if not IsMoneyAmount(amount) then return false end
     reason = reason or GetInvokingResource()
     local xPlayer = tgiLib.getPlayerById(citizenId)
     if xPlayer then
@@ -140,6 +141,7 @@ end
 ---@param reason? string
 ---@return number|false balance
 function tgiLib.RemoveMoneyByCid(citizenId, account, amount, reason)
+    if not IsMoneyAmount(amount) then return false end
     reason = reason or GetInvokingResource()
     local xPlayer = tgiLib.getPlayerById(citizenId)
     if xPlayer then
@@ -164,6 +166,7 @@ end
 ---@param reason? string
 ---@return boolean
 function tgiLib.TransferMoney(xFrom, xTo, account, amount, reason)
+    if not IsMoneyAmount(amount) then return false end
     reason = reason or GetInvokingResource()
     if config.framework == "aicore" then
         return AiLib.money.transfer({ source = tgiLib.getSource(xFrom), account = account }, { source = tgiLib.getSource(xTo), account = account }, amount, reason) == true

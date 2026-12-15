@@ -14,16 +14,30 @@ end
 
 local notPublished = { constructor = true, new = true, isClass = true, instanceOf = true, expose = true }
 
--- Position of the amount argument of the item removers. A negative or fractional amount never reaches an inventory,
--- whose own checks differ (ESX rounds it and raises an error below 1, so 1.4 takes 1); scripts pass amounts that came
--- from a client
-local removerAmount = { removeItem = 3, removeItemFromStash = 3 }
-
 ---@param amount any
 ---@return boolean
 local function isItemAmount(amount)
     return amount == nil or (type(amount) == "number" and amount >= 1 and amount % 1 == 0)
 end
+
+---A money amount the frameworks may store: a finite number from 0 up (also the offline money functions' check)
+---@param amount any
+---@return boolean
+function IsMoneyAmount(amount)
+    return type(amount) == "number" and amount >= 0 and amount < math.huge
+end
+
+-- Position and check of the amount argument. Scripts pass amounts that came from a client: a negative or fractional
+-- item amount never reaches an inventory, whose own checks differ (ESX rounds it and raises an error below 1, so 1.4
+-- takes 1), and a money amount is a finite number from 0 up (NaN passes every `amount <= 0` check, and a framework
+-- that stores it keeps a balance no later check refuses)
+local amountChecks = {
+    removeItem = { 3, isItemAmount },
+    removeItemFromStash = { 3, isItemAmount },
+    addMoney = { 3, IsMoneyAmount },
+    removeMoney = { 3, IsMoneyAmount },
+    setMoney = { 3, IsMoneyAmount },
+}
 
 -- Server methods whose first argument is the player. A script's player (lib/player.lua) crosses the export as the
 -- plain table { source, cid, tgiPlayer = true } (the metatable stays in the script) and becomes the framework's
@@ -76,11 +90,12 @@ function Bridge:expose()
         for name, method in pairs(class) do
             if type(method) == "function" and not published[name] and not notPublished[name] and name:sub(1, 1) ~= "_" then
                 published[name] = true
-                local amountAt = removerAmount[name]
+                local check = amountChecks[name]
                 local fn
-                if amountAt then
+                if check then
+                    local at, valid = check[1], check[2]
                     fn = function(...)
-                        if not isItemAmount((select(amountAt, ...))) then return false end
+                        if not valid((select(at, ...))) then return false end
                         return method(self, ...)
                     end
                 else
