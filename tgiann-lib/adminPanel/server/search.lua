@@ -31,7 +31,7 @@ end
 
 lib.callback.register(AdminPanel.EventName("search"), function(src, source, text)
     if not AdminPanel.IsAdmin(src) or type(text) ~= "string" then return {} end
-    text = text:match("^%s*(.-)%s*$"):sub(1, 60)
+    text = core().trim(text):sub(1, 60)
     if source == "players" then return searchPlayers(text) end
     return {}
 end)
