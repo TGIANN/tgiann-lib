@@ -9,7 +9,7 @@
 -- origen_inventory
 -- core_inventory
 
---- @param data table {stashName: string, slots: number, maxWeight: number, label: string, blacklist: table, whitelist: table, isPlayer: boolean}
+--- @param data {stashName: string, slots?: number, maxWeight?: number, label?: string, blacklist?: table, whitelist?: table, isPlayer?: boolean}
 --- @diagnostic disable-next-line dublicate-function
 tgiLib.OpenStash = function(data)
     if next(data) then data.maxWeight = data.maxweight or data.maxWeight end

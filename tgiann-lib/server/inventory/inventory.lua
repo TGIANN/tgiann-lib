@@ -11,7 +11,7 @@
 
 ---Registers a stash with the inventory the server runs (inventories that need no registration do nothing)
 ---@param src integer? unused, kept for old calls
----@param data {stashName: string, slots?: number, maxWeight?: number, label?: string, isPlayer?: boolean, owner?: boolean}
+---@param data {stashName: string, slots?: number, maxWeight?: number, label?: string, blacklist?: table, whitelist?: table, isPlayer?: boolean, owner?: boolean}
 ---@return boolean
 ---@diagnostic disable-next-line: unused-local
 tgiLib.RegisterStash = function(src, data)
@@ -37,7 +37,7 @@ tgiLib.RegisterStash = function(src, data)
 end
 
 --- @param src number
---- @param data {stashName: string, slots: number, maxWeight: number, label: string, blacklist: table, whitelist: table, isPlayer: boolean} isPlayer: every character has its own copy of the stash (tgiann-inventory)
+--- @param data {stashName: string, slots?: number, maxWeight?: number, label?: string, blacklist?: table, whitelist?: table, isPlayer?: boolean, password?: string} isPlayer: every character has its own copy of the stash (tgiann-inventory)
 --- @diagnostic disable-next-line dublicate-function
 tgiLib.OpenStash = function(src, data)
     assert(type(src) == "number", "Open Stash: src must be a number")

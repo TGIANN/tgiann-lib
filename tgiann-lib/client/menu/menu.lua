@@ -26,7 +26,7 @@ tgiLib.UI                     = {
 ---@field type string
 ---@field data { title: string, elements?: table[], inputType?: string, enabkeKeyboard?: boolean }
 ---@field submit? fun(data: table, menu: TgiMenuHandle)
----@field cancel? fun(data: table, menu: TgiMenuHandle)
+---@field cancel? fun(data: table?, menu: TgiMenuHandle)
 ---@field change? fun(data: table, menu: TgiMenuHandle)
 ---@field closeFunc? fun()
 ---@field close fun()
@@ -41,7 +41,7 @@ tgiLib.UI                     = {
 ---@param name string
 ---@param data { title: string, elements?: table[], inputType?: string, enabkeKeyboard?: boolean } enabkeKeyboard keeps the game input
 ---@param submit? fun(data: table, menu: TgiMenuHandle)
----@param cancel? fun(data: table, menu: TgiMenuHandle)
+---@param cancel? fun(data: table?, menu: TgiMenuHandle)
 ---@param change? fun(data: table, menu: TgiMenuHandle)
 ---@param close? fun()
 ---@return TgiMenuHandle

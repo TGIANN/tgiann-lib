@@ -3,8 +3,8 @@
 ---@param source integer|string server id
 ---@return { source: integer, cid: string, tgiPlayer: true }?
 function tgiLib.getPlayerRef(source)
-    local get = tgiLib.getFrameworkPlayer
-    local player = get and get(tonumber(source))
+    local get, id = tgiLib.getFrameworkPlayer, tonumber(source)
+    local player = get and id and get(id)
     if not player then return nil end
     return { source = tgiLib.getSource(player), cid = tgiLib.getCid(player), tgiPlayer = true }
 end
@@ -14,8 +14,8 @@ end
 ---@param ref { source: integer, cid: string }
 ---@return table?
 function tgiLib.getFrameworkPlayerOf(ref)
-    local get = tgiLib.getFrameworkPlayer
-    local player = type(ref) == "table" and get and get(tonumber(ref.source))
+    local get, id = tgiLib.getFrameworkPlayer, type(ref) == "table" and tonumber(ref.source)
+    local player = get and id and get(id)
     if not player or tgiLib.getCid(player) ~= ref.cid then return nil end
     return player
 end
