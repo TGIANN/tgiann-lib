@@ -57,7 +57,8 @@ tgiLib.RemoveJobMoney = function(job, amount)
                 return exports['qb-management']:RemoveMoney(job, amount)
             end)
             if not pcallSuccess then
-                return lib.print.error("Failed to remove money from job account! You need the qb-banking or qb-management script")
+                lib.print.error("Failed to remove money from job account! You need the qb-banking or qb-management script")
+                return false
             end
         end
         return returnVal
@@ -65,13 +66,17 @@ tgiLib.RemoveJobMoney = function(job, amount)
         local pcallSuccess, returnVal = pcall(function()
             local jobLabel = "society_" .. job
             local sharedAccount = exports["esx_addonaccount"]:GetSharedAccount(jobLabel)
-            if not sharedAccount then return lib.print.error(jobLabel .. " Not Found On Database addon_account and addon_account_data table") end
+            if not sharedAccount then
+                lib.print.error(jobLabel .. " Not Found On Database addon_account and addon_account_data table")
+                return false
+            end
             if sharedAccount.money < amount then return false end
             sharedAccount.removeMoney(amount)
             return true
         end)
         if not pcallSuccess then
-            return lib.print.error("GetSharedAccount export not found! Please Update your esx_addonaccount script")
+            lib.print.error("GetSharedAccount export not found! Please Update your esx_addonaccount script")
+            return false
         end
         return returnVal
     end
@@ -97,7 +102,8 @@ tgiLib.AddJobMoney = function(job, amount)
                 return exports['qb-management']:AddMoney(job, amount)
             end)
             if not pcallSuccess then
-                return lib.print.error("Failed to add money to job account! You need the qb-banking or qb-management script")
+                lib.print.error("Failed to add money to job account! You need the qb-banking or qb-management script")
+                return false
             end
         end
 
@@ -107,13 +113,15 @@ tgiLib.AddJobMoney = function(job, amount)
             local jobLabel = "society_" .. job
             local sharedAccount = exports["esx_addonaccount"]:GetSharedAccount(jobLabel)
             if not sharedAccount then
-                return lib.print.error(jobLabel .. " Not Found On Database addon_account and addon_account_data table")
+                lib.print.error(jobLabel .. " Not Found On Database addon_account and addon_account_data table")
+                return false
             end
             sharedAccount.addMoney(amount)
             return true
         end)
         if not pcallSuccess then
-            return lib.print.error("GetSharedAccount export not found! Please Update your esx_addonaccount script")
+            lib.print.error("GetSharedAccount export not found! Please Update your esx_addonaccount script")
+            return false
         end
 
         return returnVal
