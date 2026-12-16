@@ -19,8 +19,8 @@ export default function DrawTextElement({
   const [isPresent, safeToRemove] = usePresence();
 
   useEffect(() => {
-    !isPresent && setTimeout(safeToRemove, 1000);
-  }, [isPresent]);
+    if (!isPresent) setTimeout(safeToRemove, 1000);
+  }, [isPresent, safeToRemove]);
 
   const hasButton = data.button && data.button.length > 0;
 

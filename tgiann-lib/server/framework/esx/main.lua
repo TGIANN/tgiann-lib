@@ -73,7 +73,7 @@ end
 function EsxFramework:addMoney(xPlayer, type, amount, reason)
     if amount == 0 then return true end
     -- es_extended raises an error for an amount that is not a positive number
-    if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
+    if not IsMoneyAmount(amount) then return false end
     if type == "cash" then type = "money" end
     if not getAccount(xPlayer, type) then return false end
     xPlayer.addAccountMoney(type, amount, reason or GetInvokingResource())
@@ -89,7 +89,7 @@ end
 function EsxFramework:removeMoney(xPlayer, type, amount, reason)
     if amount == 0 then return true end
     -- es_extended skips amounts <= 0 without charging, so a negative / NaN / inf amount would report a paid bill
-    if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
+    if not IsMoneyAmount(amount) then return false end
     if type == "cash" then type = "money" end
     local account = getAccount(xPlayer, type)
     if account and account.money >= amount then
@@ -108,7 +108,7 @@ end
 ---@return boolean set false when es_extended has no such account (it would raise an error)
 function EsxFramework:setMoney(xPlayer, type, amount, reason)
     -- es_extended raises an error for an amount that is not a number of zero or more
-    if math.type(amount) == nil or amount ~= amount or amount < 0 or amount == math.huge then return false end
+    if not IsMoneyAmount(amount) then return false end
     if type == "cash" then type = "money" end
     if not getAccount(xPlayer, type) then return false end
     xPlayer.setAccountMoney(type, amount, reason or GetInvokingResource())

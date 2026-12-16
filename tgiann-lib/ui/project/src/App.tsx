@@ -26,7 +26,7 @@ import SceneEditorHost from "./admin/scene/SceneEditorHost";
 import CopyWindow from "./components/copyWindow/CopyWindow";
 import { setMenuData, setOpenedMenu, setTransferRequestData } from "./stores/company";
 import { fetchNui } from "fivem-nui-react";
-import { RootState, GreenColorData, CompanyMenuData, TransferRequestData } from "./types";
+import { RootState, GreenColorData, CompanyMenuData, TransferRequestData, ConfigState, LangState } from "./types";
 
 function App() {
   const [lumiHudColorIsActive, setLumiHudColorIsActive] = useState(false);
@@ -51,7 +51,7 @@ function App() {
     setDarkMode(state);
   });
 
-  useNuiEvent<{ config: any; defaultColor: GreenColorData }>(
+  useNuiEvent<{ config: ConfigState; defaultColor: GreenColorData }>(
     "updateClientData",
     (data) => {
       dispatch(setConfig(data.config));
@@ -62,7 +62,7 @@ function App() {
     },
   );
 
-  useNuiEvent<{ lang: any }>("setLang", (data) => {
+  useNuiEvent<{ lang: LangState }>("setLang", (data) => {
     dispatch(setLang(data.lang));
   });
 

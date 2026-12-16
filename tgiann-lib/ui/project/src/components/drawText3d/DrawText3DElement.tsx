@@ -10,8 +10,8 @@ function DrawText3DElement({ drawText3d }: DrawText3DElementProps) {
   const [isPresent, safeToRemove] = usePresence();
 
   useEffect(() => {
-    !isPresent && setTimeout(safeToRemove, 1000);
-  }, [isPresent]);
+    if (!isPresent) setTimeout(safeToRemove, 1000);
+  }, [isPresent, safeToRemove]);
 
   return (
     <motion.div

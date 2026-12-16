@@ -36,7 +36,7 @@ export interface LangState {
   COMPANY_TRANSFER_REQUEST_TITLE?: string;
   COMPANY_TRANSFER_REQUEST_FROM_LABEL?: string;
   COMPANY_TRANSFER_REQUEST_PRICE_LABEL?: string;
-  [key: string]: any;
+  [key: string]: string | undefined;
 }
 
 export interface ConfigState {
@@ -45,7 +45,7 @@ export interface ConfigState {
     moneyCurrency: string;
   };
   textUiLocation?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface CompanyState {
@@ -77,7 +77,7 @@ export interface CompanyMenuData {
   canSellBack?: boolean;
   rentUnlimited?: boolean;
   employeeList?: Employee[];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface Employee {
@@ -93,7 +93,7 @@ export interface MenuElement {
   value?: number;
   min?: number;
   max?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface MenuData {

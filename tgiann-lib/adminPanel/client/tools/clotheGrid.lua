@@ -63,8 +63,9 @@ function AdminPanel.ClotheGrid(opts)
         -- pictures of tgiann-clothing when it runs (the same names its own grids use), else the tiles show an icon
         local image = ""
         if GetResourceState("tgiann-clothing") == "started" then
-            local ok, url = pcall(function() return exports["tgiann-clothing"]:GetClothingImageUrl("__NAME__") end)
-            if ok and type(url) == "string" then image = url:gsub("__NAME__", "{gender}_{kind1}_{id}_{collection}_{index}_0.webp") end
+            -- the .webp of the name comes back in the format tgiann-clothing reads its pictures in
+            local ok, url = pcall(function() return exports["tgiann-clothing"]:GetClothingImageUrl("__NAME__.webp") end)
+            if ok and type(url) == "string" then image = url:gsub("__NAME__", "{gender}_{kind1}_{id}_{collection}_{index}_0") end
         end
         catalog = { image = image, male = gather(MODELS.male), female = gather(MODELS.female) }
         return catalog

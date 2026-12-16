@@ -5,6 +5,7 @@ import { FaPlay, FaShirt, FaStar, FaXmark } from "../icons";
 import { useAdminSelector, useT, asRecord } from "../store";
 import type { GridSpec, Rec } from "../types";
 import { cn } from "../utils";
+import { imageCandidates, isImageFormat, isImageMissing, markImageMissing, rememberLoaded } from "../../functions/imageFormats";
 import type { Tile } from "./gridData";
 
 /** A price typed into a tile: saved on Enter or when the box is left, empty = no price. */
@@ -54,11 +55,22 @@ export interface TileProps {
   onPick?: (tile: Tile) => void;
 }
 
+// The address's extension is the server's guess for the pack (the clothing pictures' usual format): used until this
+// client has seen the folder
+const photoCandidates = (url: string) => {
+  const ext = /\.([a-z]+)(?:\?|$)/i.exec(url)?.[1]?.toLowerCase();
+  const list = imageCandidates(url, isImageFormat(ext) ? ext : true);
+  return { url, list, index: isImageMissing(url) ? list.length : 0 };
+};
+
 /** One drawable: its picture, "#index", and the control of the tab (a flag chip or a price). */
 function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, select, onPreview, onWrite, onPick }: TileProps) {
   const t = useT();
   const record = useAdminSelector((s) => s.admin.records[file]?.[tile.key]);
-  const [broken, setBroken] = useState(false);
+  // the picture in every still format (WebP, AVIF, PNG), the likeliest first; past the last one = no picture, kept so a
+  // tile scrolled back into view does not ask again
+  const [photo, setPhoto] = useState(() => photoCandidates(tile.image));
+  if (photo.url !== tile.image) setPhoto(photoCandidates(tile.image));
   const listPath = grid.price?.listPath ?? "lists";
 
   let active = false;
@@ -151,8 +163,20 @@ function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, sel
       )}
     >
       <button type="button" onClick={() => onPreview(tile)} className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-[0.6vh] bg-[#FFFFFF0A]">
-        {tile.image && !broken ? (
-          <img src={tile.image} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-contain" />
+        {tile.image && photo.index < photo.list.length ? (
+          <img
+            src={photo.list[photo.index]}
+            alt=""
+            loading="lazy"
+            onLoad={rememberLoaded}
+            onError={() =>
+              setPhoto((prev) => {
+                if (prev.index + 1 >= prev.list.length) markImageMissing(prev.url);
+                return { ...prev, index: prev.index + 1 };
+              })
+            }
+            className="h-full w-full object-contain"
+          />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-[#FFFFFF33]">
             <FaShirt className="h-[3.4vh] w-[3.4vh]" aria-hidden="true" />
