@@ -1,5 +1,5 @@
 ---Shows the key help list
----@param data { icon: string, label: string }[]
+---@param data { icon?: string|string[], label: string, style?: "title"|"hint" }[] a `title` / `hint` row shows only its label
 function OpenKeyHelpMenu(data)
     SendUiMessage("openKeyHelpMenu", data)
 end

@@ -1,6 +1,6 @@
 ---What a script's tgiLib.getPlayer (lib/player.lua) builds its player from: nil when the server id has no loaded
 ---character. Only these three fields cross the export, not the framework's player object.
----@param source integer|string server id
+---@param source integer|string|nil server id (nil gives nil)
 ---@return { source: integer, cid: string, tgiPlayer: true }?
 function tgiLib.getPlayerRef(source)
     local get, id = tgiLib.getFrameworkPlayer, tonumber(source)

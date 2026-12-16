@@ -170,8 +170,9 @@ local BINDSTRING = {
 
 ---Readable label of the key currently bound to a keybind command
 ---@param command string keybind/command name, with or without the +/- prefix
----@param default? string returned when the key has no readable label
----@return string|nil
+---@param default string returned when the key has no readable label
+---@return string
+---@overload fun(command: string): string? nil when the key has no readable label
 tgiLib.GetKeybindLabel = function(command, default)
     local stripped = command:gsub("^[+-]", "")
     -- keybinds are always registered as "+command", the bare name hash returns garbage

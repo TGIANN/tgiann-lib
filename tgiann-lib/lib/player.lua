@@ -195,7 +195,7 @@ function TgiPlayer:SetPlayerInventoryItems(itemType, items) return tgiLib.SetPla
 function TgiPlayer:canCarryItems(items) return tgiLib.canCarryItems(self, items) end
 
 ---The loaded player on a server id, nil when it has no character
----@param source integer|string server id
+---@param source integer|string|nil server id (nil, as from a failed tonumber, gives nil)
 ---@return TgiPlayer?
 function tgiLib.getPlayer(source)
     local ref = tgiLib.getPlayerRef(source)
