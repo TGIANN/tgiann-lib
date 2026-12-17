@@ -9,6 +9,7 @@ configCore.logs = {
         discord = true, -- the Discord webhook of the script's channel (a channel without a webhook is skipped)
         fivemanage = false, -- https://fivemanage.com logs, needs fivemanage.apiKey
         fivemstats = false, -- https://fivemstats.net/ FiveM Stats (tgiann-fivem-stats-script) self-hosted logs
+        mystash8 = false, -- https://mystash8.com logs, needs the mystash8 resource started (its API key goes in server.cfg)
         ox = false, -- ox_lib logger: set it up with convars (ox:logger "datadog" / "fivemanage" / "loki", see the ox_lib docs)
         custom = false, -- configCore.logs.custom below
         aicore = true, -- ai-core servers only: ai-core's log system (its admin panel picks where they go)

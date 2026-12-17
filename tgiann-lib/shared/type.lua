@@ -48,7 +48,7 @@
 ---@field metadata table
 
 ---@class LogConfig
----@field providers { discord: boolean, fivemanage: boolean, fivemstats: boolean, ox: boolean, custom: boolean, aicore: boolean }
+---@field providers { discord: boolean, fivemanage: boolean, fivemstats: boolean, mystash8?: boolean, ox: boolean, custom: boolean, aicore: boolean }
 ---@field minLevel LogLevel
 ---@field includeIp boolean
 ---@field discord { name: string, avatar: string }
