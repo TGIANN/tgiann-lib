@@ -4,6 +4,7 @@
 local MAX_PAYLOAD = 8 * 1024 * 1024
 local MAX_PIECES = 512
 local MAX_OPEN = 4                       -- payloads one player may have half arrived
+local MAX_TRACKED = 16                   -- payloads one player may have in flight, the refused ones included
 local MAX_PLAYER_BYTES = MAX_PAYLOAD     -- half arrived bytes one player may hold, all its payloads together
 local MAX_TOTAL_BYTES = 64 * 1024 * 1024 -- half arrived bytes of all players together
 local TRANSFER_TIMEOUT = 120             -- seconds a half arrived payload waits for its next piece
@@ -26,7 +27,7 @@ end
 
 ---@class LatentPayloadAssembler : OxClass
 ---@field handlers table<string, fun(src: number, payload: string, meta: any)>
----@field transfers table<number, table<number, { parts: table<number, string>, total: number, left: number, size: number, event: string, meta: any, at: number, started: number }>>
+---@field transfers table<number, table<number, { parts: table<number, string>, total: number, left: number, size: number, event: string, meta: any, at: number, started: number, refused: boolean }>>
 ---@field playerBytes table<number, number> half arrived bytes per player
 ---@field totalBytes number half arrived bytes of all players
 LatentPayloadAssembler = Class("LatentPayloadAssembler")
@@ -58,26 +59,31 @@ function LatentPayloadAssembler:receive(src, eventName, id, index, total, part, 
     local transfer = open and open[id]
     if not transfer then
         if metaSize(meta) > MAX_META then return end
+        local accepted, tracked = 0, 0
         if open then
-            local count = 0
-            for _ in pairs(open) do count += 1 end
-            if count >= MAX_OPEN then return end
+            for _, other in pairs(open) do
+                tracked += 1
+                if not other.refused then accepted += 1 end
+            end
+            if tracked >= MAX_TRACKED then return end
         else
             open = {}
             self.transfers[src] = open
         end
         local now = os.time()
-        transfer = { parts = {}, total = total, left = total, size = 0, event = eventName, meta = meta, at = now, started = now }
+        transfer = { parts = {}, total = total, left = total, size = 0, event = eventName, meta = meta, at = now, started = now, refused = accepted >= MAX_OPEN }
         open[id] = transfer
-    elseif transfer.event ~= eventName or transfer.total ~= total or transfer.parts[index] then
-        return self:_drop(src, id)
+    elseif not transfer.refused and (transfer.event ~= eventName or transfer.total ~= total or transfer.parts[index]) then
+        self:_refuse(src, transfer)
     end
+    if transfer.refused then return self:_skip(src, id, transfer) end
 
     local size = #part
     local playerBytes = self.playerBytes[src] or 0
     if transfer.size + size > MAX_PAYLOAD or playerBytes + size > MAX_PLAYER_BYTES
         or self.totalBytes + size > MAX_TOTAL_BYTES then
-        return self:_drop(src, id)
+        self:_refuse(src, transfer)
+        return self:_skip(src, id, transfer)
     end
     transfer.size += size
     self.playerBytes[src] = playerBytes + size
@@ -110,6 +116,38 @@ function LatentPayloadAssembler:sweep(now)
     end
 end
 
+---Frees what arrived of a payload. It stays known until its other pieces have passed, so they do not open it again
+---@private
+---@param src number
+---@param transfer table
+function LatentPayloadAssembler:_refuse(src, transfer)
+    self:_release(src, transfer)
+    transfer.refused = true
+    transfer.parts = {}
+end
+
+---A piece of a refused payload
+---@private
+---@param src number
+---@param id number
+---@param transfer table
+function LatentPayloadAssembler:_skip(src, id, transfer)
+    transfer.at = os.time()
+    transfer.left -= 1
+    if transfer.left <= 0 then self:_drop(src, id) end
+end
+
+---Takes a payload's bytes off the counters
+---@private
+---@param src number
+---@param transfer table
+function LatentPayloadAssembler:_release(src, transfer)
+    self.totalBytes -= transfer.size
+    local left = (self.playerBytes[src] or 0) - transfer.size
+    self.playerBytes[src] = left > 0 and left or nil
+    transfer.size = 0
+end
+
 ---@private
 ---@param src number
 ---@param id number
@@ -118,9 +156,7 @@ function LatentPayloadAssembler:_drop(src, id)
     local transfer = open and open[id]
     if not transfer then return end
     open[id] = nil
-    self.totalBytes -= transfer.size
-    local left = (self.playerBytes[src] or 0) - transfer.size
-    self.playerBytes[src] = left > 0 and left or nil
+    self:_release(src, transfer)
     if not next(open) then self.transfers[src] = nil end
 end
 

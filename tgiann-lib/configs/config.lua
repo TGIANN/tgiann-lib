@@ -9,7 +9,7 @@
 
 ---@diagnostic disable-next-line: lowercase-global
 configCore = {}
-config = {}
+config = {} --@as TgiannLibConfig
 
 -- ⚠️ Please read this first! (https://tgiann.gitbook.io/tgiann/main/how-to-change-the-language-file)
 config.lang = "en"
@@ -17,6 +17,7 @@ config.lang = "en"
 -- Here you can change the locale settings for money and time.
 -- For example, if you want to show money in euro and time in german format, you can change the values like this de-DE and EUR
 -- You can find the locale codes here: https://www.localeplanet.com/icu/
+---@type { timeLocale: string, moneyLocale: string, moneyCurrency: string, moneyDecimals: integer }
 config.locale = {
     timeLocale = "en-EN",
     moneyLocale = "en-EN",
@@ -31,6 +32,7 @@ config.policeJobs = {
 }
 
 -- Changes the main hud color of tgiann scripts.
+---@type { background: string, color: string }
 config.defaultColor = { background = "#36ff9f", color = "#252525" }
 
 -- Item pictures every tgiann script shows (admin panels, bench screens...).

@@ -92,17 +92,17 @@ local QB_TARGET = configCore.frameworkConfig.qbTarget
 
 ---@param resource string
 ---@param name string
----@return boolean
-local function exportExists(resource, name)
-    local found = false
-    TriggerEvent(("__cfx_export_%s_%s"):format(resource, name), function() found = true end)
-    return found
+---@return function?
+local function readExport(resource, name)
+    local fn = nil
+    TriggerEvent(("__cfx_export_%s_%s"):format(resource, name), function(found) fn = found end)
+    return fn
 end
 
 ---@return "ox" | "qb" | false
 local function readProvider()
-    if exportExists(OX_TARGET, "addSphereZone") then return "ox" end
-    if exportExists(QB_TARGET, "AddCircleZone") then return "qb" end
+    if readExport(OX_TARGET, "addSphereZone") then return "ox" end
+    if readExport(QB_TARGET, "AddCircleZone") then return "qb" end
     return false
 end
 
@@ -307,6 +307,7 @@ end
 ---@field byResource table<string, TargetRegistry>
 ---@field zoneCounter integer
 ---@field provider "ox" | "qb" | false
+---@field functions table<string, function> exports of the running target script, by name
 TargetManager = Class("TargetManager")
 
 function TargetManager:constructor()
@@ -316,6 +317,22 @@ function TargetManager:constructor()
     -- files ran, so the provider is read from its exports. Until it is up everything waits in the registry
     -- and is sent when it starts
     self.provider = readProvider()
+    self.functions = {}
+end
+
+---Calls an export of the running target script. Not through `exports`: that forgets a function only when a resource
+---of the name it was asked by stops, so with a script that provides ox_target it keeps calling the stopped copy
+---@param name string
+---@param ... any
+function TargetManager:call(name, ...)
+    local fn = self.functions[name]
+    if not fn then
+        local resource = self:isOx() and OX_TARGET or QB_TARGET
+        fn = readExport(resource, name)
+        if not fn then error(("No such export %s in resource %s"):format(name, resource), 2) end
+        self.functions[name] = fn
+    end
+    fn(...)
 end
 
 ---@return boolean
@@ -361,11 +378,11 @@ end
 function TargetManager:sendZone(kind, name, parameters)
     if self:isOx() then
         if kind == "sphere" then
-            exports.ox_target:addSphereZone(parameters)
+            self:call("addSphereZone", parameters)
         elseif kind == "box" then
-            exports.ox_target:addBoxZone(parameters)
+            self:call("addBoxZone", parameters)
         else
-            exports.ox_target:addPolyZone(parameters)
+            self:call("addPolyZone", parameters)
         end
         return
     end
@@ -373,13 +390,13 @@ function TargetManager:sendZone(kind, name, parameters)
 
     local options, distance = toQbOptions(parameters.options, name)
     if kind == "sphere" then
-        exports["qb-target"]:AddCircleZone(name, parameters.coords, parameters.radius, {
+        self:call("AddCircleZone", name, parameters.coords, parameters.radius, {
             name = name,
             debugPoly = parameters.debug,
             useZ = true,
         }, { options = options, distance = distance })
     elseif kind == "box" then
-        exports["qb-target"]:AddBoxZone(name, parameters.coords, parameters.size.y, parameters.size.x, {
+        self:call("AddBoxZone", name, parameters.coords, parameters.size.y, parameters.size.x, {
             name = name,
             heading = parameters.rotation,
             debugPoly = parameters.debug,
@@ -395,7 +412,7 @@ function TargetManager:sendZone(kind, name, parameters)
             if point.z < minZ then minZ = point.z end
             if point.z > maxZ then maxZ = point.z end
         end
-        exports["qb-target"]:AddPolyZone(name, points, {
+        self:call("AddPolyZone", name, points, {
             name = name,
             debugPoly = parameters.debug,
             minZ = minZ - parameters.thickness / 2,
@@ -420,9 +437,9 @@ function TargetManager:removeZone(resource, name)
     if not data or not data.zones[name] then return end
     data.zones[name] = nil
     if self:isOx() then
-        exports.ox_target:removeZone(name, true)
+        self:call("removeZone", name, true)
     elseif self:isQb() then
-        exports["qb-target"]:RemoveZone(name)
+        self:call("RemoveZone", name)
     end
 end
 
@@ -493,17 +510,17 @@ function TargetManager:removeTarget(bucket, resource, target, nameList)
 
     if self:isOx() then
         if bucket == "models" then
-            exports.ox_target:removeModel(target, optionNames)
+            self:call("removeModel", target, optionNames)
         elseif bucket == "entities" then
-            exports.ox_target:removeEntity(target, optionNames)
+            self:call("removeEntity", target, optionNames)
         else
-            exports.ox_target:removeLocalEntity(target, optionNames)
+            self:call("removeLocalEntity", target, optionNames)
         end
     elseif self:isQb() then
         if bucket == "models" then
-            exports["qb-target"]:RemoveTargetModel(target, labels)
+            self:call("RemoveTargetModel", target, labels)
         else
-            exports["qb-target"]:RemoveTargetEntity(bucket == "entities" and entitiesFromNetIds(target) or target, labels)
+            self:call("RemoveTargetEntity", bucket == "entities" and entitiesFromNetIds(target) or target, labels)
         end
     end
 end
@@ -514,18 +531,18 @@ end
 function TargetManager:sendTarget(bucket, target, options)
     if self:isOx() then
         if bucket == "models" then
-            exports.ox_target:addModel(target, options)
+            self:call("addModel", target, options)
         elseif bucket == "entities" then
-            exports.ox_target:addEntity(target, options)
+            self:call("addEntity", target, options)
         else
-            exports.ox_target:addLocalEntity(target, options)
+            self:call("addLocalEntity", target, options)
         end
     elseif self:isQb() then
         local qbOptions, distance = toQbOptions(options)
         if bucket == "models" then
-            exports["qb-target"]:AddTargetModel(target, { options = qbOptions, distance = distance })
+            self:call("AddTargetModel", target, { options = qbOptions, distance = distance })
         else
-            exports["qb-target"]:AddTargetEntity(bucket == "entities" and entitiesFromNetIds(target) or target, { options = qbOptions, distance = distance })
+            self:call("AddTargetEntity", bucket == "entities" and entitiesFromNetIds(target) or target, { options = qbOptions, distance = distance })
         end
     end
 end
@@ -562,11 +579,11 @@ function TargetManager:removeGlobal(kind, resource, nameList)
     if allRemoved then data.globals[kind] = nil end
 
     if self:isOx() then
-        exports.ox_target[oxExports[kind].remove](nil, optionNames)
+        self:call(oxExports[kind].remove, optionNames)
     elseif self:isQb() then
         local kinds = kind == "option" and GLOBAL_KINDS or { kind }
         for i = 1, #kinds do
-            exports["qb-target"][qbExports[kinds[i]].remove](nil, labels)
+            self:call(qbExports[kinds[i]].remove, labels)
         end
     end
 end
@@ -575,12 +592,12 @@ end
 ---@param options TargetOption[]
 function TargetManager:sendGlobal(kind, options)
     if self:isOx() then
-        exports.ox_target[oxExports[kind].add](nil, options)
+        self:call(oxExports[kind].add, options)
     elseif self:isQb() then
         local qbOptions, distance = toQbOptions(options)
         local kinds = kind == "option" and GLOBAL_KINDS or { kind }
         for i = 1, #kinds do
-            exports["qb-target"][qbExports[kinds[i]].add](nil, { options = qbOptions, distance = distance })
+            self:call(qbExports[kinds[i]].add, { options = qbOptions, distance = distance })
         end
     end
 end
@@ -601,9 +618,9 @@ end
 function TargetManager:disable(state)
     if not self:hasTarget() then return end
     if self:isOx() then
-        exports.ox_target:disableTargeting(state)
+        self:call("disableTargeting", state)
     else
-        exports["qb-target"]:AllowTargeting(not state)
+        self:call("AllowTargeting", not state)
     end
 end
 
@@ -646,6 +663,7 @@ end
 function TargetManager:resourceStarted(resource)
     if not isTargetScript(resource) then return end
     self.provider = readProvider()
+    self.functions = {}
     if self.provider then self:resend() end
 end
 
@@ -653,6 +671,7 @@ end
 function TargetManager:resourceStopped(resource)
     if not isTargetScript(resource) then return end
     self.provider = false
+    self.functions = {}
 end
 
 Targets = TargetManager:new()

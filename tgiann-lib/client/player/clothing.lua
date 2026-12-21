@@ -3,7 +3,6 @@ tgiLib.OpenClothingShop = function()
     if IsResourceStarted("tgiann-clothing") then
         exports["tgiann-clothing"]:openMenu({
             allowedMenus = { clothing = true },
-            isBerberMenu = false,
         })
     elseif config.framework == "aicore" then
         AiLib.appearance.openMenu("clothing")

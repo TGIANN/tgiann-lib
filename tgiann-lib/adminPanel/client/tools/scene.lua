@@ -1452,9 +1452,8 @@ function Tools.SceneEditor(options)
             end
             local x, y = cursor()
             local looking = IsDisabledControlPressed(0, KEY.LOOK)
-            -- a real boolean under the fxv2 OAL runtime, 1 without it
-            local ctrlValue = IsDisabledControlPressed(0, KEY.CTRL)
-            local ctrl = ctrlValue == true or ctrlValue == 1
+            -- the native gives 1 or false (true or false under the fxv2 OAL runtime): a real boolean either way
+            local ctrl = IsDisabledControlPressed(0, KEY.CTRL) ~= false
             syncGizmo(press ~= nil)
             local moved = followGizmo()
 

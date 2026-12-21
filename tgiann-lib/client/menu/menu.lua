@@ -24,6 +24,7 @@ tgiLib.UI                     = {
 ---@class TgiMenuHandle
 ---@field id string
 ---@field type string
+---@field owner string the script that opened it
 ---@field data { title: string, elements?: table[], inputType?: string, enabkeKeyboard?: boolean }
 ---@field submit? fun(data: table, menu: TgiMenuHandle)
 ---@field cancel? fun(data: table?, menu: TgiMenuHandle)
@@ -53,6 +54,7 @@ tgiLib.UI.Menu.Open           = function(type, namespace, name, data, submit, ca
 	self.type                       = type
 
 	self.id                         = type .. namespace .. name
+	self.owner                      = GetInvokingResource() or cache.resource
 	self.data                       = data
 	self.submit                     = submit
 	self.cancel                     = cancel
@@ -132,7 +134,8 @@ tgiLib.UI.Menu.Close          = function(type, namespace, name)
 	tgiLib.UI.Menu.Opened[id] = nil
 end
 
----Closes every menu (waits 250 ms for the UI)
+---Closes every menu (waits 250 ms for the UI, so never from onResourceStop: the answer would reach a stopped script;
+---the menus of a stopped script are closed below)
 tgiLib.UI.Menu.CloseAll       = function()
 	SendUiMessage("closeAllMenu")
 	Wait(250)
@@ -180,6 +183,15 @@ tgiLib.UI.Menu.RegisterType   = function(type, open, close)
 end
 
 tgiLib.UI.Menu.RegisterType('default', openMenu, closeMenu)
+
+AddEventHandler("onResourceStop", function(resource)
+	for _, menu in pairs(tgiLib.UI.Menu.Opened) do
+		if menu.owner == resource then
+			menu.closeFunc = nil
+			menu.close()
+		end
+	end
+end)
 
 RegisterNUICallback('menu_submit', function(data, cb)
 	local menu = tgiLib.UI.Menu.GetOpened(data.id)

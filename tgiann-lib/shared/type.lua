@@ -14,6 +14,32 @@
 ---@field textColor? number[] tgiann-chat only: message text color {r, g, b}
 ---@field multiline? boolean tgiann-chat only: allow line breaks
 
+---The global `config` (configs/config.lua, the framework and SQL found in shared/other/checkScripts.lua). A tgiann-*
+---script gets it from `exports["tgiann-lib"]:getConfig()` and puts its own settings on top: its config class extends this.
+---@class TgiannLibConfig
+---@field lang string
+---@field locale { timeLocale: string, moneyLocale: string, moneyCurrency: string, moneyDecimals: integer }
+---@field policeJobs string[]
+---@field defaultColor { background: string, color: string }
+---@field itemImages string "auto" or an address with {item}
+---@field vehicleImages string address with {model}
+---@field darkMode boolean
+---@field autoCreateDatabase boolean
+---@field test boolean
+---@field defaultInventory boolean
+---@field framework "aicore"|"esx"|"qb"|false
+---@field qbx? boolean
+---@field kora? boolean
+---@field mysql? "oxmysql"
+---@field ["qb-target"]? boolean started (checkScripts.lua sets the found scripts true)
+---@field ox_target? boolean
+---@field wasabi_ambulance? boolean
+---@field ["tgiann-inventory"]? boolean the inventory found, when not the framework's own
+---@field ox_inventory? boolean
+---@field ["codem-inventory"]? boolean
+---@field origen_inventory? boolean
+---@field core_inventory? boolean
+
 ---@alias LogLevel "debug"|"info"|"warn"|"error"
 
 ---@class LogChannel One log channel of a script (its server config)
