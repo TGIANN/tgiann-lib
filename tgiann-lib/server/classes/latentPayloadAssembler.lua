@@ -26,7 +26,7 @@ end
 
 ---@class LatentPayloadAssembler : OxClass
 ---@field handlers table<string, fun(src: number, payload: string, meta: any)>
----@field transfers table<number, table<number, { parts: table<number, string>, left: number, size: number, event: string, meta: any, at: number, started: number }>>
+---@field transfers table<number, table<number, { parts: table<number, string>, total: number, left: number, size: number, event: string, meta: any, at: number, started: number }>>
 ---@field playerBytes table<number, number> half arrived bytes per player
 ---@field totalBytes number half arrived bytes of all players
 LatentPayloadAssembler = Class("LatentPayloadAssembler")
@@ -44,19 +44,20 @@ function LatentPayloadAssembler:on(eventName, fn)
     self.handlers[eventName] = fn
 end
 
----One piece from a client; the handler runs when the last piece arrived
+---One piece from a client; the handler runs when every piece arrived. Pieces come in any order: the game sends them side
+---by side, so a small last piece can overtake the big one before it
 ---@param src number
 function LatentPayloadAssembler:receive(src, eventName, id, index, total, part, meta)
     local handler = type(eventName) == "string" and self.handlers[eventName]
     if not handler then return end
-    if type(id) ~= "number" or type(index) ~= "number" or type(total) ~= "number" or type(part) ~= "string" then return end
+    if type(id) ~= "number" or math.type(index) ~= "integer" or math.type(total) ~= "integer" or type(part) ~= "string" then return end
     if #part == 0 then return end -- the client never sends an empty piece; one would only keep a payload open
     if total < 1 or total > MAX_PIECES or index < 1 or index > total then return end
 
     local open = self.transfers[src]
     local transfer = open and open[id]
     if not transfer then
-        if index ~= 1 or metaSize(meta) > MAX_META then return end
+        if metaSize(meta) > MAX_META then return end
         if open then
             local count = 0
             for _ in pairs(open) do count += 1 end
@@ -66,10 +67,9 @@ function LatentPayloadAssembler:receive(src, eventName, id, index, total, part, 
             self.transfers[src] = open
         end
         local now = os.time()
-        transfer = { parts = {}, left = total, size = 0, event = eventName, meta = meta, at = now, started = now }
+        transfer = { parts = {}, total = total, left = total, size = 0, event = eventName, meta = meta, at = now, started = now }
         open[id] = transfer
-    elseif transfer.event ~= eventName or transfer.left ~= total - (index - 1) or transfer.parts[index] then
-        -- pieces arrive in order over the wire: anything else is a payload that lost a piece
+    elseif transfer.event ~= eventName or transfer.total ~= total or transfer.parts[index] then
         return self:_drop(src, id)
     end
 
