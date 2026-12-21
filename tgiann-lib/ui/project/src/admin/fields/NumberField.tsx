@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { FaMinus, FaPlus } from "../icons";
 import { cn } from "../utils";
+import { unitText } from "../../functions/money";
 
 interface Props {
   value: number;
@@ -9,7 +10,7 @@ interface Props {
   max?: number;
   step?: number;
   decimals?: number;
-  /** unit stuck to the number ("m", "s", "°", "$") */
+  /** unit stuck to the number ("m", "s", "°"); "$" is the server's currency */
   unit?: string;
   disabled?: boolean;
   className?: string;
@@ -108,7 +109,7 @@ function NumberField({ value, onCommit, min = -1e9, max = 1e9, step = 1, decimal
           }}
           className="min-w-0 p-0 text-center text-[1.4vh] font-bold tabular-nums text-white"
         />
-        {unit && <span className="shrink-0 text-[1.25vh] font-semibold text-[#FFFFFF73]">{unit}</span>}
+        {unit && <span className="shrink-0 text-[1.25vh] font-semibold text-[#FFFFFF73]">{unitText(unit)}</span>}
       </span>
       <button type="button" className={btn} disabled={disabled || Number(local) >= max} onClick={() => stepBy(step)} aria-label="+">
         <FaPlus className="h-[1.2vh] w-[1.2vh]" />

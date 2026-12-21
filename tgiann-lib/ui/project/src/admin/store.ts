@@ -1,6 +1,7 @@
 import { configureStore, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
 import { useCallback } from "react";
+import { fillText } from "../functions/money";
 import type { DataSpec, Lookups, Patch, Rec, Schema, Snapshot } from "./types";
 
 interface Toast {
@@ -450,15 +451,12 @@ export const useAdminSelector = useSelector.withTypes<AdminRootState>();
 export type TArg = string | number;
 export type TFunc = (key: string, ...args: TArg[]) => string;
 
-/** {0}, {1}... are replaced by args; a missing key shows the key. */
+/** {0}, {1}... are replaced by args ("${0}" with a number is money, fillText); a missing key shows the key. */
 export function tFrom(lang: Record<string, string>, key: string, ...args: TArg[]): string {
   const text = lang[key];
   if (text === undefined) return key;
   if (args.length === 0) return text;
-  return text.replace(/\{(\d+)\}/g, (match, idx: string) => {
-    const value = args[Number(idx)];
-    return value === undefined ? match : String(value);
-  });
+  return fillText(text, (idx) => args[Number(idx)]);
 }
 
 export function useT(): TFunc {

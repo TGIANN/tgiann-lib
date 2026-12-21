@@ -12,6 +12,7 @@ import WorldProgress from "./components/worldProgress/WorldProgress";
 import HeadTextUi from "./components/headTextUi/HeadTextUi";
 import { useDispatch, useSelector } from "react-redux";
 import { setConfig } from "./stores/config";
+import { setMoneyLocale } from "./functions/money";
 import { setLang } from "./stores/lang";
 import setGreenColor from "./functions/setGreenColor";
 import setDarkMode from "./functions/setDarkMode";
@@ -54,6 +55,7 @@ function App() {
   useNuiEvent<{ config: ConfigState; defaultColor: GreenColorData }>(
     "updateClientData",
     (data) => {
+      setMoneyLocale(data.config.locale);
       dispatch(setConfig(data.config));
       if (!lumiHudColorIsActive) setGreenColor(data.defaultColor);
       const darkState = darkModePref ?? data.config.darkMode === true;

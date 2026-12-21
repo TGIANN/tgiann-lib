@@ -43,6 +43,7 @@ end)
 local modules = {
     shared = {
         { "shared/functions/formatNum.lua" },
+        { "shared/functions/formatMoney.lua" },
         { "shared/functions/hasJobOrGangGrade.lua", ox = true },
         { "shared/functions/serializeTable.lua" },
         { "shared/functions/trim.lua" },

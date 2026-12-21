@@ -1,9 +1,10 @@
 -- Language helpers every tgiann script used to copy into its shared/main.lua. Add it to shared_scripts after
--- @ox_lib/init.lua and after the config and language files (it reads config.lang and config.langs); Notify also needs
--- the script's tgiLib (@tgiann-lib/init.lua) when it is called:
+-- @ox_lib/init.lua and after the config and language files (it reads config.lang and config.langs); it also needs
+-- the script's tgiLib (@tgiann-lib/init.lua):
 --     "@tgiann-lib/lib/lang.lua",
 --
---     t("KEY", ...)                   -> the text of the current language, formatted with ...; "a.b" reads nested keys
+--     t("KEY", ...)                   -> the text of the current language, formatted with ...; "a.b" reads nested keys.
+--                                        "$%s" or "%s$" with a number is money, written by config.locale (FormatText)
 --     GetLang()                       -> the current language table
 --     CreateObjectFromLangKey("KEY")  -> { en = "...", tr = "..." }, one text per language
 --     Notify(msg, msgType?, time?, ...)           client: shows t(msg, ...)
@@ -49,7 +50,7 @@ function t(key, ...)
         end
     end
     if text == nil then text = LANG[key] end
-    if ... then text = text:format(...) end
+    if ... then text = tgiLib.FormatText(tostring(text), ...) end
     return text
 end
 
@@ -66,7 +67,7 @@ function CreateObjectFromLangKey(key, ...)
     for lang in pairs(config.langs) do
         local text = config.langs[lang][key]
         if text then
-            if ... then text = text:format(...) end
+            if ... then text = tgiLib.FormatText(tostring(text), ...) end
             object[lang] = text
         else
             object[lang] = ("[%s] %s"):format(key, "Missing translation")

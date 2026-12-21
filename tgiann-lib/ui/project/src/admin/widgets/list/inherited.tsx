@@ -8,6 +8,7 @@ import { useAdminSelector, useT } from "../../store";
 import { useText } from "../../text";
 import { type FieldSpec, type ListInherited, type Rec } from "../../types";
 import { getAt, valuesAt } from "../../utils";
+import { formatMoney } from "../../../functions/money";
 
 /** Values at a path, lists opened (a path may name a list or one value). */
 const flat = (obj: unknown, path: string) => valuesAt(obj, path).flatMap((v) => (Array.isArray(v) ? v : [v]));
@@ -47,6 +48,7 @@ export function useInherited(spec: ListInherited | undefined, root: Rec): Map<st
 
 function valueText(v: unknown, unit?: string): string {
   if (v && typeof v === "object" && "min" in v && "max" in v) return `${(v as Rec).min}-${(v as Rec).max}`;
+  if (typeof v === "number" && unit === "$") return formatMoney(v);
   if (typeof v === "number") return `${v.toLocaleString("en-US")}${unit ? ` ${unit}` : ""}`;
   if (typeof v === "string") return v;
   return "";

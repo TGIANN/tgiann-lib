@@ -7,6 +7,7 @@ import type { GridSpec, Rec } from "../types";
 import { cn } from "../utils";
 import { imageCandidates, isImageFormat, isImageMissing, markImageMissing, rememberLoaded } from "../../functions/imageFormats";
 import type { Tile } from "./gridData";
+import { formatMoney } from "../../functions/money";
 
 /** A price typed into a tile: saved on Enter or when the box is left, empty = no price. */
 export function PriceInput({ value, placeholder, onCommit }: { value: number | undefined; placeholder: string; onCommit: (v: number | undefined) => void }) {
@@ -116,7 +117,7 @@ function GridTile({ grid, file, tile, list, defaultPrice, priceless, picked, sel
   } else if (list === "") {
     const price = typeof record?.[grid.path] === "number" ? (record[grid.path] as number) : undefined;
     active = price !== undefined;
-    footer = <PriceInput value={price} placeholder={`$${defaultPrice}`} onCommit={(v) => onWrite(tile, record, v)} />;
+    footer = <PriceInput value={price} placeholder={formatMoney(defaultPrice)} onCommit={(v) => onWrite(tile, record, v)} />;
   } else {
     const price = asRecord<number>(record?.[listPath])[list];
     active = price !== undefined;

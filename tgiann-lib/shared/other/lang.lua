@@ -28,7 +28,7 @@ local notifEvent = ("%s:notify"):format(cache.resource)
 ---@return string
 function t(msg, ...)
     local langText = LANG[msg]
-    if ... then langText = langText:format(...) end
+    if ... then langText = tgiLib.FormatText(langText, ...) end
     return langText
 end
 

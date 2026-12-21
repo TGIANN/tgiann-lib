@@ -7,6 +7,7 @@ import Switch from "../fields/Switch";
 import VirtualList from "../fields/VirtualList";
 import { cn } from "../utils";
 import { fmt, type SceneField, type SceneHintRow, type SceneLang, type SceneRequest, type SceneState, type SceneToast, type SceneTool } from "./types";
+import { unitText } from "../../functions/money";
 
 // Lua owns every key (shortcuts, Enter, Esc, WASD): nothing here listens to the keyboard except a text box in focus,
 // which takes the keys from the game while it has them. Buttons never keep the focus, or Enter would click them too.
@@ -181,7 +182,7 @@ function SliderField({ field, disabled }: { field: Extract<SceneField, { type: "
         <span className="text-[#FFFFFFB2]">{field.label}</span>
         <span className="font-semibold tabular-nums">
           {value}
-          {field.unit ? ` ${field.unit}` : ""}
+          {field.unit ? ` ${unitText(field.unit)}` : ""}
         </span>
       </div>
       <input

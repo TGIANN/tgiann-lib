@@ -12,5 +12,5 @@ exports("GetCore", getCore)
 
 -- lib settings @tgiann-lib/init.lua needs to pick the same functions as tgiann-lib, read once per script
 exports("getImportFlags", function()
-    return { tgiannDrawText3D = configCore.tgiannDrawText3D == true }
+    return { tgiannDrawText3D = configCore.tgiannDrawText3D == true, locale = config.locale }
 end)

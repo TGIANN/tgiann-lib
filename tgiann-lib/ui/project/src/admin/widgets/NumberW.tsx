@@ -3,9 +3,10 @@ import NumberField from "../fields/NumberField";
 import { useT } from "../store";
 import { type FieldSpec } from "../types";
 import { round } from "../utils";
+import { formatMoney, unitText } from "../../functions/money";
 
-const money = (n: number, unit: string) => `${unit}${Math.round(n).toLocaleString()}`;
-const short = (n: number, unit: string) => `${unit}${n >= 1e6 ? `${round(n / 1e6, 1)}M` : n >= 1e3 ? `${round(n / 1e3, 1)}k` : n}`;
+const money = (n: number, unit: string) => (unit === "$" ? formatMoney(Math.round(n)) : `${unit}${Math.round(n).toLocaleString()}`);
+const short = (n: number, unit: string) => `${unitText(unit)}${n >= 1e6 ? `${round(n / 1e6, 1)}M` : n >= 1e3 ? `${round(n / 1e3, 1)}k` : n}`;
 
 /** What the stored value comes to on a few bases (a share of the vehicle price on a $50k / $100k / $200k vehicle). */
 function Examples({ value, examples }: { value: number; examples: { values: number[]; unit?: string } }) {
