@@ -21,6 +21,8 @@ config.locale = {
     timeLocale = "en-EN",
     moneyLocale = "en-EN",
     moneyCurrency = "USD",
+    -- Decimals of an amount that is not whole: 2 shows $12.50, 0 rounds it to $13. Whole amounts never show them ($12)
+    moneyDecimals = 2,
 }
 
 -- number of online police needed to control

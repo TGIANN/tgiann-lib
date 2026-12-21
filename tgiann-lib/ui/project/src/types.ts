@@ -43,6 +43,7 @@ export interface ConfigState {
   locale?: {
     moneyLocale: string;
     moneyCurrency: string;
+    moneyDecimals?: number;
   };
   textUiLocation?: string;
   [key: string]: unknown;
