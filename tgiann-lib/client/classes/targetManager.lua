@@ -658,13 +658,17 @@ function TargetManager:isAvailable()
     return self:hasTarget() or IsResourceStarted(OX_TARGET) or IsResourceStarted(QB_TARGET)
 end
 
----A resource started: when it is the target script, everything is sent to it
+---A resource started: when it is the target script, everything is sent to it. The start event is queued to the next
+---tick, so a target script that started before this one was already found in the constructor and has every option
+---added since; sending again would double the zones (ox_target keeps zones with the same name side by side)
 ---@param resource string
 function TargetManager:resourceStarted(resource)
     if not isTargetScript(resource) then return end
-    self.provider = readProvider()
+    local provider = readProvider()
+    if provider == self.provider then return end
+    self.provider = provider
     self.functions = {}
-    if self.provider then self:resend() end
+    if provider then self:resend() end
 end
 
 ---@param resource string
