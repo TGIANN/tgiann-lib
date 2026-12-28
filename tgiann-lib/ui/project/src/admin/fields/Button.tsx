@@ -11,6 +11,8 @@ interface Props {
   disabled?: boolean;
   /** a running job: a turning ring replaces the icon and the button waits */
   busy?: boolean;
+  /** why it cannot be pressed now, shown while disabled */
+  disabledTip?: string;
   className?: string;
 }
 
@@ -21,8 +23,8 @@ const variants = {
   danger: "bg-[#DC2626] text-white font-semibold hover:bg-[#B91C1C]",
 };
 
-function Button({ children, onClick, icon: Icon, variant = "secondary", disabled, busy, className }: Props) {
-  return (
+function Button({ children, onClick, icon: Icon, variant = "secondary", disabled, busy, disabledTip, className }: Props) {
+  const button = (
     <button
       type="button"
       disabled={disabled || busy}
@@ -34,12 +36,21 @@ function Button({ children, onClick, icon: Icon, variant = "secondary", disabled
         variants[variant],
         disabled && "cursor-not-allowed opacity-40 active:translate-none active:scale-none active:rotate-none",
         busy && "cursor-wait active:translate-none active:scale-none active:rotate-none",
+        // a disabled button gets no mouse events: the tip hangs on what is around it
+        disabled && disabledTip && "pointer-events-none",
         className,
       )}
     >
       {busy ? <FaCircleNotch className="h-[1.5vh] w-[1.5vh] animate-spin" aria-hidden="true" /> : Icon && <Icon className="h-[1.5vh] w-[1.5vh]" aria-hidden="true" />}
       <span className="whitespace-nowrap">{children}</span>
     </button>
+  );
+  return disabledTip ? (
+    <span className="flex shrink-0 cursor-not-allowed" data-tip={disabled ? disabledTip : undefined}>
+      {button}
+    </span>
+  ) : (
+    button
   );
 }
 

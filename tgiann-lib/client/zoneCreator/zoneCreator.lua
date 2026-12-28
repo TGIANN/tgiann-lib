@@ -96,8 +96,8 @@ local function updateCameraRaycast(maxDistance, detectWater)
         local status, hit, endCoords, _, entityHit = GetShapeTestResult(raycast.probe)
         if status == 2 then
             raycast.probe = nil
-            raycast.hitCoord = hit and endCoords or nil
-            raycast.hitEntity = hit and entityHit or nil
+            raycast.hitCoord = hit == 1 and endCoords or nil
+            raycast.hitEntity = hit == 1 and entityHit or nil
         end
     end
     if not raycast.probe then

@@ -30,6 +30,32 @@ const memberMock = {
         cards: [{ icon: "user-pen", title: "Writers", fields: [{ widget: "list", path: "writers", addLabel: "Add writer", newRow: {}, firstPlayer: { path: "citizenid", namePath: "name" }, rows: [{ widget: "text", path: "name", label: "Name" }] }] }],
       },
       {
+        id: "map",
+        file: "writers",
+        icon: "map-location",
+        label: "Map",
+        desc: "Squares of a map to pick from.",
+        cards: [
+          {
+            icon: "map-location",
+            title: "Map",
+            fields: [
+              {
+                widget: "mapTiles",
+                path: "writers",
+                image: "/map.webp",
+                bounds: { minX: -4224, minY: -4224, maxX: 4800, maxY: 8256 },
+                tile: 192,
+                lookup: "tiles",
+                seconds: 0.7,
+                states: [{ value: "open", label: "Not scanned", color: "#94A3B84D" }, { value: "own", label: "Own ground", color: "#F59E0BB3" }],
+                buttons: [{ action: "drop", button: "Delete", icon: "trash-can", tone: "danger", confirm: "{0} squares will be deleted." }, { action: "scan", button: "Scan selected", icon: "map-location" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
         id: "people",
         file: "people",
         icon: "users",
@@ -38,14 +64,14 @@ const memberMock = {
         badge: { lookup: "counts" },
         list: { minSearch: 0, sub: ["{name}"] },
         cards: [
-          { icon: "id-card", title: "Facts", fields: [{ path: "", widget: "facts", rows: [{ label: "Name", path: "name" }, { label: "Created", path: "created", format: "date" }] }, { path: "note", widget: "actions", label: "Start or stop", hint: "A row of actions; Stop shows only while the counts lookup has this record.", buttons: [{ action: "ask", button: "Start", icon: "play" }, { action: "stop", button: "Stop", icon: "ban", tone: "secondary", whenLookup: "counts" }, { action: "auto", button: "Back to schedule", icon: "arrows-rotate", tone: "secondary", whenNoLookup: "counts" }] }, { path: "", widget: "action", action: "ban", button: "Ban", tone: "danger", form: { title: "Ban", desc: "How long and why.", fields: [{ path: "days", widget: "number", label: "Days", min: 0, max: 365, integer: true }, { path: "reason", widget: "text", label: "Reason" }], value: { days: 7 } } }] },
+          { icon: "id-card", title: "Facts", fields: [{ path: "", widget: "facts", rows: [{ label: "Name", path: "name" }, { label: "Created", path: "created", format: "date" }] }, { path: "note", widget: "actions", label: "Start or stop", hint: "A row of actions; Stop shows only while the counts lookup has this record.", number: { action: "amount", lookup: "counts", min: 0, max: 3, unit: "%" }, buttons: [{ action: "full", button: "Full", tone: "secondary", whenNoLookup: "counts", off: "It is full already." }, { action: "ask", button: "Start", icon: "play" }, { action: "stop", button: "Stop", icon: "ban", tone: "secondary", whenLookup: "counts" }, { action: "auto", button: "Back to schedule", icon: "arrows-rotate", tone: "secondary", whenNoLookup: "counts" }] }, { path: "", widget: "action", action: "ban", button: "Ban", tone: "danger", form: { title: "Ban", desc: "How long and why.", fields: [{ path: "days", widget: "number", label: "Days", min: 0, max: 365, integer: true }, { path: "reason", widget: "text", label: "Reason" }], value: { days: 7 } } }] },
           { icon: "note-sticky", title: "Note", fields: [{ path: "note", widget: "text", label: "Note" }] },
         ],
       },
     ],
   },
   records: { writers: { main: { writers: [{ citizenid: "ABC123", name: "Mock Player" }] } } },
-  lookups: { custom: { counts: { people: 3 } } },
+  lookups: { custom: { counts: { people: 3 }, tiles: Object.fromEntries(Array.from({ length: 800 }, (_, i) => [`${(i % 20) - 12}_${Math.floor(i / 20) - 8}`, i % 37 === 0 ? "own" : "open"])) } },
   lang: {},
 };
 

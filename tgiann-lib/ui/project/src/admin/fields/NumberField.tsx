@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { FaMinus, FaPlus } from "../icons";
+import { useT } from "../store";
 import { cn } from "../utils";
 import { unitText } from "../../functions/money";
 
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const btn =
-  "flex h-full w-[3.6vh] shrink-0 cursor-pointer items-center justify-center bg-[#262626] text-[#FFFFFFB2] transition-[background-color,color] duration-150 ease-out hover:bg-[#333333] hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
+  "flex h-full w-[3.6vh] shrink-0 cursor-pointer items-center justify-center bg-[#262626] text-[#FFFFFFB2] transition-[background-color,color] duration-150 ease-out hover:bg-[#333333] hover:text-white disabled:pointer-events-none disabled:opacity-40";
 
 /** A field that takes decimals always shows one ("1" is written as "1.0"): the owner sees that the
  *  value is a decimal one, and a whole number typed here is stored as a float (handling multipliers,
@@ -31,6 +32,7 @@ function text(n: number, decimals: number) {
 
 /** Stepper: - / + commit at once, typing commits on blur, Enter or after 800 ms; Esc reverts. */
 function NumberField({ value, onCommit, min = -1e9, max = 1e9, step = 1, decimals = 2, unit, disabled, className }: Props) {
+  const t = useT();
   const [local, setLocal] = useState(text(value, decimals));
   const [dirty, setDirty] = useState(false);
   const [seen, setSeen] = useState(value);
@@ -78,11 +80,17 @@ function NumberField({ value, onCommit, min = -1e9, max = 1e9, step = 1, decimal
     emit(clamp((Number(local.replace(",", ".")) || 0) + d));
   };
 
+  const [atMin, atMax] = [Number(local) <= min, Number(local) >= max];
+  const limit = (n: number) => `${n}${unit ? ` ${unitText(unit)}` : ""}`;
+
   return (
     <div className={cn("flex h-[4vh] w-[18vh] shrink-0 overflow-hidden rounded-[0.6vh] border border-[#FFFFFF14] bg-[#1c1c1c]", disabled && "opacity-40", className)}>
-      <button type="button" className={btn} disabled={disabled || Number(local) <= min} onClick={() => stepBy(-step)} aria-label="-">
-        <FaMinus className="h-[1.2vh] w-[1.2vh]" />
-      </button>
+      {/* a disabled button gets no mouse events: the tip hangs on what is around it */}
+      <span className="flex" data-tip={!disabled && atMin ? t("ADMIN_NUMBER_MIN", limit(min)) : undefined}>
+        <button type="button" className={btn} disabled={disabled || atMin} onClick={() => stepBy(-step)} aria-label="-">
+          <FaMinus className="h-[1.2vh] w-[1.2vh]" />
+        </button>
+      </span>
       <span className="flex min-w-0 flex-1 items-center justify-center gap-[0.4vh]">
         <input
           value={local}
@@ -111,9 +119,11 @@ function NumberField({ value, onCommit, min = -1e9, max = 1e9, step = 1, decimal
         />
         {unit && <span className="shrink-0 text-[1.25vh] font-semibold text-[#FFFFFF73]">{unitText(unit)}</span>}
       </span>
-      <button type="button" className={btn} disabled={disabled || Number(local) >= max} onClick={() => stepBy(step)} aria-label="+">
-        <FaPlus className="h-[1.2vh] w-[1.2vh]" />
-      </button>
+      <span className="flex" data-tip={!disabled && atMax ? t("ADMIN_NUMBER_MAX", limit(max)) : undefined}>
+        <button type="button" className={btn} disabled={disabled || atMax} onClick={() => stepBy(step)} aria-label="+">
+          <FaPlus className="h-[1.2vh] w-[1.2vh]" />
+        </button>
+      </span>
     </div>
   );
 }

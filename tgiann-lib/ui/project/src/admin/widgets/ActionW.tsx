@@ -2,6 +2,7 @@ import { useState } from "react";
 import { adminApi } from "../api";
 import { absPath, visible, type FieldCtx } from "../fieldCtx";
 import Button from "../fields/Button";
+import NumberField from "../fields/NumberField";
 import { ConfirmDialog, Modal } from "../fields/Dialogs";
 import { iconOf } from "../icons";
 import { pushToast, useAdminDispatch, useAdminSelector, useT } from "../store";
@@ -45,7 +46,7 @@ function ActionForm({ spec, ctx, onCancel, onRun }: { spec: ButtonSpec; ctx: Fie
 }
 
 /** What one button runs: an `action` field, or one button of an `actions` row (path = the row's path). */
-type ButtonSpec = Pick<ActionSpec, "path" | "action" | "button" | "icon" | "hide" | "confirm" | "form"> & { tone?: "primary" | "secondary" | "danger" };
+type ButtonSpec = Pick<ActionSpec, "path" | "action" | "button" | "icon" | "hide" | "confirm" | "form"> & { tone?: "primary" | "secondary" | "danger"; disabledTip?: string; disabled?: boolean };
 
 /** A question the script answers an action with (result.choose): the action runs again with values.choice = the picked value. */
 interface Choose {
@@ -90,7 +91,7 @@ function ActionButton({ spec, ctx, onBusy }: { spec: ButtonSpec; ctx: FieldCtx; 
   };
   return (
     <>
-      <Button variant={spec.tone ?? "primary"} icon={spec.icon ? iconOf(spec.icon) : undefined} busy={busy} onClick={press}>
+      <Button variant={spec.tone ?? "primary"} icon={spec.icon ? iconOf(spec.icon) : undefined} busy={busy} disabled={spec.disabled} disabledTip={spec.disabledTip && t(spec.disabledTip)} onClick={press}>
         {t(spec.button)}
       </Button>
       {spec.confirm && (
@@ -161,19 +162,46 @@ export function ActionW({ spec, ctx }: { spec: ActionSpec; ctx: FieldCtx }) {
 }
 
 type ActionsSpec = Extract<FieldSpec, { widget: "actions" }>;
+type ActionNumberSpec = NonNullable<ActionsSpec["number"]>;
+
+/** A number of an `actions` row: shows a script lookup, a new value goes to the action as values.value. */
+function ActionNumber({ spec, path, ctx }: { spec: ActionNumberSpec; path: string; ctx: FieldCtx }) {
+  const t = useT();
+  const dispatch = useAdminDispatch();
+  const value = useAdminSelector((s) => s.admin.lookups.custom[spec.lookup]?.[ctx.key]);
+  const commit = async (next: number) => {
+    const res = await adminApi.action({ action: spec.action, file: ctx.file, key: ctx.key, values: { path: absPath(ctx, path), value: next } });
+    const msg = res?.msgKey ?? (res?.ok ? undefined : res?.errKey);
+    if (msg) dispatch(pushToast(t(msg, ...(res?.msgArgs ?? [])), res?.ok ? "info" : "error"));
+  };
+  return (
+    <NumberField
+      value={typeof value === "number" ? value : (spec.min ?? 0)}
+      min={spec.min}
+      max={spec.max}
+      step={spec.step}
+      decimals={spec.decimals ?? 0}
+      unit={spec.unit && t(spec.unit)}
+      onCommit={(v) => void commit(v)}
+    />
+  );
+}
 
 /** Several script actions of one thing on one row; a button with whenLookup / whenNoLookup shows only while the script
- *  lookup has / has no entry for the record (Start while stopped, Stop while running). */
+ *  lookup has / has no entry for the record (Start while stopped, Stop while running); with `off` it stays and is
+ *  disabled then, with the reason as its tooltip. */
 export function ActionsW({ spec, ctx }: { spec: ActionsSpec; ctx: FieldCtx }) {
   const custom = useAdminSelector((s) => s.admin.lookups.custom);
-  const shown = spec.buttons.filter(
-    (b) => (!b.whenLookup || custom[b.whenLookup]?.[ctx.key] !== undefined) && (!b.whenNoLookup || custom[b.whenNoLookup]?.[ctx.key] === undefined),
-  );
+  const fits = (b: { whenLookup?: string; whenNoLookup?: string }) =>
+    (!b.whenLookup || custom[b.whenLookup]?.[ctx.key] !== undefined) && (!b.whenNoLookup || custom[b.whenNoLookup]?.[ctx.key] === undefined);
   return (
     <div className="flex flex-wrap items-center gap-[0.8vh] pb-[0.4vh]">
-      {shown.map((b) => (
-        <ActionButton key={b.action} spec={{ ...b, path: spec.path }} ctx={ctx} />
-      ))}
+      {spec.number && <ActionNumber spec={spec.number} path={spec.path} ctx={ctx} />}
+      {spec.buttons
+        .filter((b) => b.off || fits(b))
+        .map((b) => (
+          <ActionButton key={b.action} spec={{ ...b, path: spec.path, disabled: !fits(b), disabledTip: b.off }} ctx={ctx} />
+        ))}
     </div>
   );
 }

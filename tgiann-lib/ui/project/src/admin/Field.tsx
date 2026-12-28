@@ -32,8 +32,10 @@ import { FlagW } from "./widgets/FlagW";
 import { ImageW } from "./widgets/ImageW";
 import { NoticeW } from "./widgets/NoticeW";
 import { ListW } from "./widgets/ListW";
+import { MapTilesW } from "./widgets/MapTilesW";
 import { MarkerW } from "./widgets/MarkerW";
 import { ModelW } from "./widgets/ModelW";
+import { PickListW } from "./widgets/PickListW";
 import { PicksW } from "./widgets/PicksW";
 import { SlotsW } from "./widgets/SlotsW";
 import { CostW } from "./widgets/CostW";
@@ -163,6 +165,12 @@ export const Field = memo(function Field({ spec, ctx }: { spec: FieldSpec; ctx: 
       break;
     case "toggleTree":
       body = <ToggleTreeW spec={spec} ctx={ctx} />;
+      break;
+    case "mapTiles":
+      body = <MapTilesW spec={spec} ctx={ctx} />;
+      break;
+    case "pickList":
+      body = <PickListW spec={spec} ctx={ctx} />;
       break;
     case "points":
       body = <PointsW spec={spec} ctx={ctx} />;

@@ -197,6 +197,29 @@ export type FieldSpec =
    *  switched off are kept at path, a closed parent closes its children. image: url with {image} (option.image),
    *  imageFallback: picture name tried when one is missing. inherit: the starting state is the off names of the records
    *  referenced at refs (their names at path); a change is kept at path (off) or onPath (back on) and can be reset */
+  /** a map cut into square tiles to pick from; lookup: script lookup "x_y" -> state; color: "#rrggbbaa", drawn over the map; seconds: what one tile takes, for
+   *  the estimate; a button runs its action with values.tiles, the action may answer with the tiles that stay picked */
+  | (FieldBase & {
+      widget: "mapTiles";
+      image: string;
+      bounds: { minX: number; minY: number; maxX: number; maxY: number };
+      tile: number;
+      lookup: string;
+      states: { value: string; label: string; color: string }[];
+      seconds?: number;
+      buttons: { action: string; button: string; icon?: string; hide?: boolean; confirm?: string; tone?: "primary" | "secondary" | "danger" }[];
+    })
+  /** a long list to pick from and run an action on (values.keys); rows: lookup key -> { label, sub? }, lookup: the keys that
+   *  are done; seconds: what one takes, for the estimate; the action may answer with the keys that stay picked */
+  | (FieldBase & {
+      widget: "pickList";
+      rows: string;
+      lookup: string;
+      doneLabel: string;
+      openLabel: string;
+      seconds?: number;
+      buttons: { action: string; button: string; icon?: string; hide?: boolean; confirm?: string; tone?: "primary" | "secondary" | "danger" }[];
+    })
   | (FieldBase & { widget: "toggleTree"; source: string; image?: string; imageFallback?: string; onPath?: string; inherit?: { refs: string; file: string; path: string } })
   | (FieldBase & { widget: "blip" })
   /** a ground marker { type, color { r g b a }, size, bob?, faceCamera? } picked from the FiveM marker pictures */
@@ -243,10 +266,13 @@ export type FieldSpec =
    *  Every form field must be filled unless it is listed in `optional`; value = the starting values. */
   | (FieldBase & { widget: "action"; action: string; button: string; icon?: string; hide?: boolean; confirm?: string; tone?: "danger"; form?: { title: string; desc?: string; fields: FieldSpec[]; value?: Rec; optional?: string[] } })
   /** several script actions on one row (label + hint above); a button with whenLookup / whenNoLookup shows only while the
-   *  script lookup has / has no entry for the record; tone: primary (default) | secondary | danger */
+   *  script lookup has / has no entry for the record; off: a language key, the button stays and is disabled then with this
+   *  as its tooltip; tone: primary (default) | secondary | danger. number: a stepper before the buttons that shows a script
+   *  lookup and runs its action with values.value */
   | (FieldBase & {
       widget: "actions";
-      buttons: { action: string; button: string; icon?: string; hide?: boolean; confirm?: string; tone?: "primary" | "secondary" | "danger"; whenLookup?: string; whenNoLookup?: string }[];
+      buttons: { action: string; button: string; icon?: string; hide?: boolean; confirm?: string; tone?: "primary" | "secondary" | "danger"; whenLookup?: string; whenNoLookup?: string; off?: string }[];
+      number?: { action: string; lookup: string; min?: number; max?: number; step?: number; decimals?: number; unit?: string };
     })
   /** a button to another tab (and card title) of the panel; gridList: that grid tab opens with this record as its price list */
   | (FieldBase & { widget: "link"; tab: string; button: string; icon?: string; card?: string; gridList?: boolean })
@@ -603,6 +629,10 @@ export interface CallResult {
   /** a script action asks the admin first: the picked option's value comes back as values.choice */
   choose?: { text: string; args?: (string | number)[]; options: { value: string; label: string; icon?: string; tone?: "primary" | "secondary" | "danger" }[] };
   value?: { x: number; y: number; z: number; w?: number };
+  /** mapTiles: the tiles that stay picked after the action */
+  tiles?: string[];
+  /** pickList: the keys that stay picked after the action */
+  keys?: string[];
 }
 
 /** "{item}" in the url is the item name; an url without it is a folder of .webp files. */

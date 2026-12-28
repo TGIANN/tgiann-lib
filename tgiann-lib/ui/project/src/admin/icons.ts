@@ -22,7 +22,7 @@ import {
   FaMagnifyingGlassPlus, FaMagnifyingGlassMinus,
   FaRotateLeft, FaScaleBalanced, FaSimCard, FaUserPen, FaNoteSticky, FaDove, FaFlag, FaChartSimple, FaFilm, FaGhost, FaHeart, FaCircleQuestion,
   FaPeopleGroup, FaPeopleRoof, FaUserSecret, FaTriangleExclamation, FaGift, FaCakeCandles, FaChampagneGlasses, FaHandHoldingHeart, FaSun, FaFaceAngry, FaMessage, FaCalendarCheck, FaPhone, FaCommentSms, FaReply, FaMoneyBill, FaMoon, FaFaceGrin, FaHandPointRight, FaChartLine, FaRing, FaHeartCrack, FaUserGroup, FaServer, FaCity, FaHandFist, FaSkull, FaHandshakeAngle, FaEarListen, FaUsersViewfinder, FaBedPulse,
-  FaArrowsUpDownLeftRight, FaFaceGrimace, FaFaceGrinTongue, FaFaceMeh, FaFaceRollingEyes, FaFaceSadTear, FaList, FaSignature, FaUserPlus, FaWineGlass,
+  FaSnowflake, FaArrowsUpDownLeftRight, FaFaceGrimace, FaFaceGrinTongue, FaFaceMeh, FaFaceRollingEyes, FaFaceSadTear, FaList, FaSignature, FaUserPlus, FaWineGlass,
 } from "react-icons/fa6";
 
 /** Icon names a schema may use (CardSpec.icon, TabSpec.icon). Add new ones here, never per script. */
@@ -212,6 +212,8 @@ export const ICONS: Record<string, IconType> = {
   percent: FaPercent,
   "right-left": FaRightLeft,
   plus: FaPlus,
+  minus: FaMinus,
+  snowflake: FaSnowflake,
   "rotate-right": FaRotateRight,
   paste: FaPaste,
   copy: FaCopy,
