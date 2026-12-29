@@ -1,0 +1,102 @@
+.cinematic {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  font-family: "Inter Variable", sans-serif;
+}
+
+/* the lib's other overlays (key hints, texts) stay out of the picture */
+#root:has(> .cinematic) > :not(.cinematic) {
+  visibility: hidden;
+}
+
+.cinematic_bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9vh;
+  background: #000;
+  animation: cinematic-bar 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinematic_bar_top {
+  top: 0;
+  transform-origin: top;
+}
+
+.cinematic_bar_bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+.cinematic_count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 22vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0.4vh 3vh rgba(0, 0, 0, 0.55);
+  animation: cinematic-count 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinematic_caption {
+  position: absolute;
+  left: 6vh;
+  bottom: 13vh;
+  max-width: 80vh;
+  text-shadow: 0 0.2vh 1.2vh rgba(0, 0, 0, 0.7);
+  animation:
+    cinematic-caption 0.6s cubic-bezier(0.22, 1, 0.36, 1) both,
+    cinematic-caption-out 0.4s ease-out 3.4s forwards;
+}
+
+.cinematic_title {
+  font-size: 4.4vh;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.cinematic_text {
+  margin-top: 0.8vh;
+  font-size: 2vh;
+  line-height: 1.4;
+}
+
+@keyframes cinematic-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes cinematic-count {
+  0% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+  25%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes cinematic-caption-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cinematic-caption {
+  from {
+    opacity: 0;
+    transform: translateY(1.2vh);
+  }
+}

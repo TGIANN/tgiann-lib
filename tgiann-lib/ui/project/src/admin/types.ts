@@ -165,7 +165,8 @@ export type FieldSpec =
   /** examples: the stored value times each base, shown next to the stepper (a share of the vehicle price as money) */
   /** zeroEmpty: 0 is stored as absent (absent shows 0); default: shown while absent (the runtime's own default) instead of min */
   | (FieldBase & { widget: "number"; min?: number; max?: number; step?: number; decimals?: number; unit?: string; scale?: number; integer?: boolean; examples?: { values: number[]; unit?: string }; zeroEmpty?: boolean; default?: number })
-  | (FieldBase & { widget: "switch"; on?: unknown; off?: unknown; defaultOn?: boolean; clear?: boolean })
+  /** teleport: a Teleport icon next to the switch, for a thing that stands somewhere (the script's OnTeleport answers the path) */
+  | (FieldBase & { widget: "switch"; on?: unknown; off?: unknown; defaultOn?: boolean; clear?: boolean; teleport?: boolean })
   /** manage: a link under the open list to the tab (and card title) where its options are made ("Edit classes") */
   /** extra: fixed options shown before the source's list (an enum with file + values: "none" next to the records) */
   /** custom: a typed name the list lacks can be used (a gang on a framework that has no list); valuePath: with

@@ -1,9 +1,12 @@
 import { memo, type ReactNode } from "react";
-import { type FieldCtx } from "./fieldCtx";
+import { adminApi } from "./api";
+import { absPath, type FieldCtx } from "./fieldCtx";
 import BlipPicker, { type BlipValue } from "./fields/BlipPicker";
 import FieldRow from "./fields/FieldRow";
+import IconButton from "./fields/IconButton";
 import { FieldError, FieldStatus } from "./fields/SaveStatus";
 import Switch from "./fields/Switch";
+import { FaPersonWalkingArrowRight } from "./icons";
 import { statusKey, useT } from "./store";
 import { useText } from "./text";
 import { type FieldSpec } from "./types";
@@ -66,8 +69,18 @@ export const FieldControl = memo(function FieldControl({ spec, ctx }: { spec: Fi
       return <NumberW spec={spec} ctx={ctx} />;
     case "switch": {
       // default-on flags are stored absent while on, false while off
-      if (spec.defaultOn) return <Switch checked={ctx.get(spec.path) !== false} label={spec.label && t(spec.label)} onChange={(next) => ctx.set(spec.path, next ? undefined : false)} />;
-      return <ValueSwitch spec={spec} ctx={ctx} />;
+      const control = spec.defaultOn ? (
+        <Switch checked={ctx.get(spec.path) !== false} label={spec.label && t(spec.label)} onChange={(next) => ctx.set(spec.path, next ? undefined : false)} />
+      ) : (
+        <ValueSwitch spec={spec} ctx={ctx} />
+      );
+      if (!spec.teleport) return control;
+      return (
+        <span className="flex items-center gap-[1.2vh]">
+          <IconButton icon={FaPersonWalkingArrowRight} label={t("ADMIN_TELEPORT")} onClick={() => void adminApi.teleport(ctx.file, ctx.key, absPath(ctx, spec.path))} />
+          {control}
+        </span>
+      );
     }
     case "select":
       return <SelectW spec={spec} ctx={ctx} />;

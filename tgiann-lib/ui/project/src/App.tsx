@@ -24,6 +24,7 @@ import CompanyTransferRequest from "./components/companyMenu/companyTransferRequ
 import Gizmo from "./components/gizmo/Gizmo";
 import AdminHost from "./admin/AdminHost";
 import SceneEditorHost from "./admin/scene/SceneEditorHost";
+import Cinematic from "./components/cinematic/Cinematic";
 import CopyWindow from "./components/copyWindow/CopyWindow";
 import { setMenuData, setOpenedMenu, setTransferRequestData } from "./stores/company";
 import { fetchNui } from "fivem-nui-react";
@@ -105,6 +106,7 @@ function App() {
       <AdminHost />
       <SceneEditorHost />
       <CopyWindow />
+      <Cinematic />
       {openedMenu === "companyMenu" && <CompanyMenu />}
       {openedMenu === "companyOwnerMenu" && <CompanyOwnerMenu />}
       {openedMenu === "companyTransferRequest" && <CompanyTransferRequest />}

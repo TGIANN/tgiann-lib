@@ -12,6 +12,19 @@ local function toggleExternalSync(enabled)
         TriggerEvent("vSync:toggle", enabled)
     elseif IsResourceStarted("weathersync") then
         TriggerEvent("weathersync:setSyncEnabled", enabled)
+        -- it missed hour and weather while it was off: ask for both now instead of waiting for its next round
+        if enabled then TriggerServerEvent("weathersync:init") end
+    end
+end
+
+---@param hour? number
+---@param minute? number
+local function setClock(hour, minute)
+    if config.framework ~= "aicore" and IsResourceStarted("weathersync") then
+        -- weathersync writes its own hour over the clock every few ms, also while its sync is off
+        TriggerEvent("weathersync:setMyTime", hour or 0, minute or 0, 0, 0)
+    else
+        NetworkOverrideClockTime(hour or 0, minute or 0, 0)
     end
 end
 
@@ -21,7 +34,7 @@ end
 ---@param minute? number Optional clock minute to lock to (0-59).
 function tgiLib.FreezeTime(hour, minute)
     toggleExternalSync(false)
-    NetworkOverrideClockTime(hour or 0, minute or 0, 0)
+    setClock(hour, minute)
 end
 Export("FreezeTime", tgiLib.FreezeTime)
 
@@ -38,7 +51,7 @@ Export("StartTime", tgiLib.StartTime)
 ---@param hour number 0-23
 ---@param minute number 0-59
 function tgiLib.SetTime(hour, minute)
-    NetworkOverrideClockTime(hour or 0, minute or 0, 0)
+    setClock(hour, minute)
 end
 Export("SetTime", tgiLib.SetTime)
 
