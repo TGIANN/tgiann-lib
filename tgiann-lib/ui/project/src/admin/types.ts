@@ -171,8 +171,9 @@ export type FieldSpec =
   /** extra: fixed options shown before the source's list (an enum with file + values: "none" next to the records) */
   /** custom: a typed name the list lacks can be used (a gang on a framework that has no list); valuePath: with
    *  records:<file> the stored value is this path of the record instead of its key; fromRecord: options are the rows of
-   *  a list of the editor's record (a shop's categories); gradesOf: path of the job in this context, options are its grades */
-  | (FieldBase & { widget: "select"; options?: Option[]; source?: string; none?: string; where?: ShowIf; manage?: { tab: string; card?: string; label: string }; extra?: Option[]; custom?: boolean; valuePath?: string; fromRecord?: { path: string; value?: string; label?: string }; gradesOf?: string })
+   *  a list of the editor's record (a shop's categories); gradesOf: path of the job in this context, options are its grades;
+   *  uses: at the right of an option one icon for every one of these paths of the record that holds it now (where it is used); above five one icon and the number */
+  | (FieldBase & { widget: "select"; options?: Option[]; source?: string; none?: string; where?: ShowIf; manage?: { tab: string; card?: string; label: string }; extra?: Option[]; custom?: boolean; valuePath?: string; fromRecord?: { path: string; value?: string; label?: string }; gradesOf?: string; uses?: { icon: string; paths: string[] } })
   /** filter: Lua pattern the lower cased item name must match to be listed ("^weapon_"); typed names are still allowed */
   /** clearable: a button removes the pick (an optional item) */
   | (FieldBase & { widget: "item"; suggest?: ItemSuggest; filter?: string; clearable?: boolean })

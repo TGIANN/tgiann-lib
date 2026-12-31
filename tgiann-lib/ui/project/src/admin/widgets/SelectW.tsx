@@ -5,6 +5,7 @@ import { FaArrowUpRightFromSquare } from "../icons";
 import { goTo, useAdminDispatch, useAdminSelector, useT } from "../store";
 import { useText } from "../text";
 import { type FieldSpec } from "../types";
+import { getAt } from "../utils";
 import { useOptions, withPlaceholder } from "../widgets/options";
 
 export function SelectW({ spec, ctx }: { spec: Extract<FieldSpec, { widget: "select" }>; ctx: FieldCtx }) {
@@ -26,11 +27,15 @@ export function SelectW({ spec, ctx }: { spec: Extract<FieldSpec, { widget: "sel
   });
   // a name typed earlier stays shown, the list does not know it
   const options = spec.custom && value !== "" && !listed.some((o) => o.value === value) ? [{ value, label: value }, ...listed] : listed;
+  const uses = spec.uses;
+  const counted = uses
+    ? options.map((o) => ({ ...o, marks: uses.paths.filter((p) => String(getAt(root, p) ?? "") === o.value).length, markIcon: uses.icon }))
+    : options;
   const select = (
     <SelectField
       className={openTab ? "min-w-0 flex-1" : ctx.wide ? "w-full" : ctx.row ? "w-[20vh]" : undefined}
       value={value}
-      options={withPlaceholder(options, value, !!spec.none, t("ADMIN_SELECT"))}
+      options={withPlaceholder(counted, value, !!spec.none, t("ADMIN_SELECT"))}
       searchPlaceholder={t("ADMIN_SELECT_SEARCH")}
       moreLabel={(count) => t("ADMIN_SELECT_MORE", count)}
       customLabel={spec.custom ? (typed) => t("ADMIN_PICK_CUSTOM", typed) : undefined}

@@ -8,6 +8,9 @@ export interface SelectOption {
   label: string;
   /** icon name (icons.ts) */
   icon?: string;
+  /** how many of markIcon stand at the right of the row */
+  marks?: number;
+  markIcon?: string;
 }
 
 interface Props {
@@ -29,6 +32,24 @@ interface Props {
 const SEARCH_FROM = 7;
 /** rows drawn at once: a catalog of thousands (tattoos) stays quick in the game's browser, the search narrows it */
 const MAX_ROWS = 200;
+
+/** more than this many marks become one icon and the number: the label keeps its room */
+const MAX_MARKS = 5;
+
+/** Small icons at the right of a row, one for each place the option is used in. */
+function Marks({ option }: { option?: SelectOption }) {
+  if (!option?.marks || !option.markIcon) return null;
+  const Mark = iconOf(option.markIcon);
+  const many = option.marks > MAX_MARKS;
+  return (
+    <span className="flex shrink-0 items-center gap-[0.45vh] text-accent">
+      {many && <span className="text-[1.25vh] tabular-nums">{option.marks}</span>}
+      {Array.from({ length: many ? 1 : option.marks }, (_, i) => (
+        <Mark key={i} className="h-[1.25vh] w-[1.25vh]" aria-hidden="true" />
+      ))}
+    </span>
+  );
+}
 
 /** Dropdown with icons, a search box for long lists and keyboard control, in a portal (scroll containers do not clip it). */
 function SelectField({ value, options, onChange, className, searchPlaceholder, footer, customLabel, moreLabel }: Props) {
@@ -174,6 +195,7 @@ function SelectField({ value, options, onChange, className, searchPlaceholder, f
                   >
                     {RowIcon && <RowIcon className={cn("h-[1.4vh] w-[1.4vh] shrink-0", selected ? "text-accent" : "text-[#FFFFFFA6]")} aria-hidden="true" />}
                     <span className={cn("min-w-0 flex-1 truncate text-[1.35vh]", selected ? "font-semibold text-white" : "text-[#FFFFFFD9]")}>{o.label}</span>
+                    <Marks option={o} />
                     {selected && <FaCheck className="h-[1.2vh] w-[1.2vh] shrink-0 text-accent" aria-hidden="true" />}
                   </button>
                 );

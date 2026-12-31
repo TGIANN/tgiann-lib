@@ -16,4 +16,7 @@ function StandaloneFramework:notif(src, msg, msgtype, time)
 	TriggerClientEvent("tgiann-lib:client:notif", src, msg, msgtype, time)
 end
 
+---No framework, no jobs: nothing ever changes
+function StandaloneFramework:RegisterJobChangeHandler() end
+
 StandaloneFramework:new():expose()

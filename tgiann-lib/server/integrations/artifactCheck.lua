@@ -2,6 +2,7 @@
 local function checkArtifactVersion()
     local versionConvar = GetConvar("version", "unknown")
     local fxServerVersion = string.match(versionConvar, "v%d+%.%d+%.%d+%.(%d+)")
+    if not fxServerVersion then return end -- GTA V Enhanced servers have their own version numbers
     local recommendedVersion = "25770"
 
     PerformHttpRequest("https://artifacts.jgscripts.com/check?artifact=" .. fxServerVersion, function(code, data, _, errorData)

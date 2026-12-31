@@ -71,6 +71,14 @@ configCore.tgiannDrawText3D = true
 -- Check the artifact version of the server. (If you are using a broken version, it will give a warning in the console.)
 configCore.checkArtifactVersion = true
 
+-- Anti-cheats (WaveShield and others) write their own file into the fxmanifest.lua of every script. In tgiann scripts,
+-- above all the escrowed ones, that causes errors, so the console keeps warning until the line is deleted.
+-- false turns the warning off.
+configCore.checkInjectedScripts = true
+-- Resources whose files may be loaded into tgiann scripts with "@name/...", on top of tgiann-*, ox_lib and
+-- oxmysql. Add a name here if you wrote such a line yourself, for example { "my-lib" }
+configCore.allowedInjectedScripts = {}
+
 configCore.playerOwnableLimits = {
     maxOwned = 8, -- how many businesses one player can own in total
 
