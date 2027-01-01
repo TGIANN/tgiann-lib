@@ -14,6 +14,7 @@ AdminPanel.hooks = {
     apply = {},    -- file -> fn(key, record|nil)            runtime config tables (both sides)
     rule = {},     -- file -> fn[](record, key, patch) -> ok, errKey, reason   (server)
     applied = {},  -- file -> fn[](patch, src)               side effects after a panel commit (server)
+    refused = {},  -- file -> fn[](patch)                    a patch of this panel was not saved (client)
     before = {},   -- file -> fn[](key, patch)               before a patch lands (client: destroy)
     after = {},    -- file -> fn[](key, patch)               after a patch landed (client: build)
     ready = {},    -- fn[]()                                 data loaded (server: files, client: world data)
@@ -97,6 +98,11 @@ function AdminPanel.OnChange(file, before, after)
     if before then push(AdminPanel.hooks.before, file, before) end
     if after then push(AdminPanel.hooks.after, file, after) end
 end
+
+---Client: the server refused a patch this admin's panel sent, or did not answer. Undo what was shown ahead of the save.
+---@param file string
+---@param fn fun(patch: table)
+function AdminPanel.OnRefused(file, fn) push(AdminPanel.hooks.refused, file, fn) end
 
 ---Both sides: once after many patches of the file were applied together (AdminPanel.CommitMany). OnApply runs
 ---per record meanwhile with AdminPanel.batching = true, so a costly rebuild can wait for this.

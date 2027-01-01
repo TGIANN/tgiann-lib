@@ -8,11 +8,12 @@
 ---@field tilt? number degrees the camera looks up on the way here and down again, 85 = into the sky
 ---@field cue? fun() runs at the start of the way here and is not waited for. With a spin or tilt it runs once the camera has turned away: swap what the picture shows here
 ---@field hour? number hour of the day, 18.5 = 18:30: the clock runs there on the way to this point, with a spin or tilt it jumps there behind the camera's back
+---@field cut? boolean a new shot starts here: the picture jumps to this point and moves on at once, `time` = ms the camera stands there (1 = not at all)
 ---@field title? string shown at the bottom left for some seconds from the start of the way to this point
 ---@field text? string smaller line under the title
 
 ---@class TgiCinematicData
----@field points TgiCinematicPoint[] one film without a cut: the camera flies through all of them in one smooth line
+---@field points TgiCinematicPoint[] the camera flies through them in one smooth line, up to a point with `cut`
 ---@field weather? string e.g. "EXTRASUNNY"
 ---@field countdown? integer seconds counted down before the film, 3 by default, 0 = none
 ---@field bars? boolean black bars above and below, true by default
@@ -49,7 +50,7 @@ local function speedAt(before, after, timeBefore, timeAfter)
     return length > most and speed * (most / length) or speed
 end
 
----Speeds of one line (positions or looks) at every point; it starts and ends standing still
+---Speeds of one line (positions or looks) at every point; the film starts and ends standing still, a shot after a cut is already moving
 ---@param points TgiCinematicPoint[]
 ---@param key "pos"|"look"
 ---@return vector3[]
@@ -58,7 +59,13 @@ local function speeds(points, key)
     for i, point in ipairs(points) do
         local last, next = points[i - 1], points[i + 1]
         if last and next then
-            list[i] = speedAt((point[key] - last[key]) / point.time, (next[key] - point[key]) / next.time, point.time, next.time)
+            local before = not point.cut and (point[key] - last[key]) / point.time or nil
+            local after = not next.cut and (next[key] - point[key]) / next.time or nil
+            if before and after then
+                list[i] = speedAt(before, after, point.time, next.time)
+            else
+                list[i] = before or after or vector3(0.0, 0.0, 0.0)
+            end
         else
             list[i] = vector3(0.0, 0.0, 0.0)
         end
@@ -119,7 +126,7 @@ end
 ---@return number share of the way
 local function placeAt(flight, leg, ms)
     local point, last = flight.points[leg], flight.points[leg - 1]
-    if not last then return point.pos, point.look, 1.0 end
+    if not last or point.cut then return point.pos, point.look, 1.0 end
     local t = math.min(math.max((ms - flight.starts[leg]) / point.time, 0.0), 1.0)
     return curve(last.pos, point.pos, flight.posSpeeds[leg - 1], flight.posSpeeds[leg], point.time, t),
         curve(last.look, point.look, flight.lookSpeeds[leg - 1], flight.lookSpeeds[leg], point.time, t), t
@@ -139,13 +146,14 @@ local function place(run, flight, leg, ms)
     local _, yawBefore = angles(posBefore, lookBefore)
     local _, yawAfter = angles(posAfter, lookAfter)
     local turn = ((yawAfter - yawBefore + 180.0) % 360.0 - 180.0) / 0.12
+    if flight.points[leg].cut then run.bank, turn = 0.0, 0.0 end
     run.bank = run.bank + (math.max(-MAX_BANK, math.min(MAX_BANK, -turn * BANK)) - run.bank) * math.min(GetFrameTime() * 3.0, 1.0)
 
     local spin, tilt = flight.points[leg].spin, flight.points[leg].tilt
     local away = 1.0 - math.abs(2.0 * t - 1.0)
     if spin then yaw = yaw + spin * soft(t) end
     if tilt then pitch = math.min(pitch + tilt * soft(away), 88.0) end
-    local fovBefore = flight.fovs[leg - 1] or flight.fovs[leg]
+    local fovBefore = not flight.points[leg].cut and flight.fovs[leg - 1] or flight.fovs[leg]
     SetCamCoord(run.cam, pos.x, pos.y, pos.z)
     SetCamRot(run.cam, pitch, run.bank, yaw, 2)
     SetCamFov(run.cam, fovBefore + (flight.fovs[leg] - fovBefore) * soft(t))
@@ -211,7 +219,8 @@ local function play(run, flight, captions)
         hour = point.hour or hour
         local cued = false
         local stop = flight.starts[leg] + point.time
-        while ms < stop and not run.cancelled do
+        -- at least one frame each: a cut lasts 1 ms and its cue must not be lost
+        repeat
             frame(run)
             -- a resource stop during the wait has already given everything back
             if run.cancelled then return end
@@ -222,13 +231,13 @@ local function play(run, flight, captions)
                 if point.cue then callback(run, point.cue) end
             end
             if hour and hourBefore then
-                if turns then
+                if turns or point.cut then
                     setClock(run, cued and hour or hourBefore)
                 else
                     setClock(run, hourBefore + (hour - hourBefore) * t)
                 end
             end
-        end
+        until ms >= stop or run.cancelled
         if run.cancelled then return end
     end
 end
@@ -249,7 +258,7 @@ local function finish(run)
     if not IsScreenFadedIn() then DoScreenFadeIn(500) end
 end
 
----Flies a camera through a list of points in one film without a cut, for this player only: counts down, hides the HUD,
+---Flies a camera through a list of points, in one line or in shots with cuts, for this player only: counts down, hides the HUD,
 ---runs the clock and gives everything back at the end. Backspace, Esc or the right mouse button ends it early.
 ---Returns when it is over
 ---@param data TgiCinematicData

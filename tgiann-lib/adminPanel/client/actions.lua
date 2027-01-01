@@ -6,8 +6,8 @@ local run = AdminPanel.RunHook
 local requests = AdminPanelRequests:new(30000)
 
 RegisterNetEvent(AdminPanel.EventName("patchResult"))
-AddEventHandler(AdminPanel.EventName("patchResult"), function(id, ok, errKey)
-    requests:resolve(id, { ok = ok == true, errKey = errKey })
+AddEventHandler(AdminPanel.EventName("patchResult"), function(id, ok, errKey, refusedOnes)
+    requests:resolve(id, { ok = ok == true, errKey = errKey, refused = refusedOnes })
 end)
 
 RegisterNetEvent(AdminPanel.EventName("remoteResult"))
@@ -54,14 +54,28 @@ local previewFile = nil
 ---@type table<string, fun(data: table): table?>
 local ACTIONS = {}
 
+---@param file string
+---@param patch table
+local function refused(file, patch)
+    for _, fn in ipairs(AdminPanel.hooks.refused[file] or {}) do run("refused", fn, patch) end
+end
+
 ---latent upload: a long list must not overflow a regular event
 ACTIONS.patch = function(data)
-    return requests:send(function(id) tgiLib.TriggerLatentServerEvent(AdminPanel.EventName("applyPatch"), id, data) end)
+    local result = requests:send(function(id) tgiLib.TriggerLatentServerEvent(AdminPanel.EventName("applyPatch"), id, data) end)
+    if not result.ok then refused(data.file, data) end
+    return result
 end
 
 ---many patches of one file in one write (a bulk on a grid header)
 ACTIONS.patches = function(data)
-    return requests:send(function(id) tgiLib.TriggerLatentServerEvent(AdminPanel.EventName("applyPatches"), id, data.file, data.patches) end)
+    local result = requests:send(function(id) tgiLib.TriggerLatentServerEvent(AdminPanel.EventName("applyPatches"), id, data.file, data.patches) end)
+    if not result.ok then
+        for i, patch in ipairs(data.patches) do
+            if not result.refused or lib.table.contains(result.refused, i) then refused(data.file, patch) end
+        end
+    end
+    return result
 end
 
 ---store = "remote": one page of rows, one fresh record (server/remote.lua)

@@ -326,6 +326,7 @@ local MAX_BATCH = 2000
 ---@param patches table[]
 ---@return boolean ok
 ---@return string|nil errKey the first refusal (the valid patches still went through)
+---@return integer[]|nil refused which of the patches were not saved, nil = all of them when ok is false
 function AdminPanel.CommitPatches(src, file, patches)
     if not AdminPanel.IsAdmin(src) then return false, "ADMIN_ERR_NO_PERM" end
     if not AdminPanel.ready then return false, "ADMIN_ERR_TIMEOUT" end
@@ -333,8 +334,8 @@ function AdminPanel.CommitPatches(src, file, patches)
     if type(patches) ~= "table" or #patches == 0 or #patches > MAX_BATCH then return false, ERR end
     if not budget:take(src) then return false, "ADMIN_ERR_RATE_LIMIT" end
 
-    local clean, errKey, seen = {}, nil, {}
-    for _, patch in ipairs(patches) do
+    local clean, errKey, seen, refused = {}, nil, {}, {}
+    for i, patch in ipairs(patches) do
         local ok = false
         ---@type string?
         local err = ERR
@@ -354,6 +355,7 @@ function AdminPanel.CommitPatches(src, file, patches)
             clean[#clean + 1] = c
         else
             errKey = errKey or err
+            refused[#refused + 1] = i
             lib.print.warn(("admin patch rejected by %s (%s): %s %s"):format(GetPlayerName(src) or src, tostring(err), tostring(reason), json.encode(patch)))
         end
     end
@@ -367,15 +369,15 @@ function AdminPanel.CommitPatches(src, file, patches)
             if not hookOk then lib.print.error(("admin side effect failed: %s"):format(tostring(err))) end
         end
     end
-    return errKey == nil, errKey
+    return errKey == nil, errKey, refused
 end
 
 RegisterNetEvent(AdminPanel.EventName("applyPatches"))
 AddEventHandler(AdminPanel.EventName("applyPatches"), function(requestId, file, patches)
     local src = source
     if type(requestId) ~= "number" then return end
-    local ok, errKey = AdminPanel.CommitPatches(src, file, patches)
-    TriggerClientEvent(AdminPanel.EventName("patchResult"), src, requestId, ok, errKey)
+    local ok, errKey, refused = AdminPanel.CommitPatches(src, file, patches)
+    TriggerClientEvent(AdminPanel.EventName("patchResult"), src, requestId, ok, errKey, refused)
 end)
 
 -- the "delete ticked" button of a list (bulk = { action = "lib:delete" })
